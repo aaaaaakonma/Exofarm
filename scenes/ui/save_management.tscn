@@ -1,0 +1,269 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/save_management.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
+[ext_resource type="Script" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dark_card"]
+content_margin_left = 22.0
+content_margin_top = 20.0
+content_margin_right = 22.0
+content_margin_bottom = 22.0
+bg_color = Color(0.0862745, 0.2, 0.14902, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.423529, 0.415686, 0.286275, 0.85)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="SaveManagement" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Backdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_backdrop")
+mode = 0
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.08, 0.06, 0.78)
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
+
+[node name="RootVBox" type="VBoxContainer" parent="RootMargin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/RootVBox"]
+layout_mode = 2
+
+[node name="BrandHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Emblem" type="Control" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+script = ExtResource("4_emblem")
+
+[node name="BrandLabel" type="Label" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 16
+text = "E X O F A R M"
+
+[node name="BackButton" type="Button" parent="RootMargin/RootVBox/TopBar"]
+custom_minimum_size = Vector2(104, 34)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 12
+text = "←  BACK"
+
+[node name="TopDivider" type="ColorRect" parent="RootMargin/RootVBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.65, 0.62, 0.45, 0.25)
+
+[node name="ContentCenter" type="CenterContainer" parent="RootMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ContentVBox" type="VBoxContainer" parent="RootMargin/RootVBox/ContentCenter"]
+custom_minimum_size = Vector2(1040, 0)
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="PageTitle" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 34
+text = "Save Management"
+
+[node name="ColumnsHBox" type="HBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="SavedWorldsPanel" type="PanelContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox"]
+custom_minimum_size = Vector2(580, 400)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_dark_card")
+
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderRow" type="HBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel/VBox"]
+layout_mode = 2
+
+[node name="SectionTitle" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 18
+text = "Saved Worlds"
+
+[node name="CounterLabel" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.701961, 0.72549, 0.588235, 1)
+theme_override_font_sizes/font_size = 13
+text = "0/10"
+
+[node name="HeaderDivider" type="ColorRect" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel/VBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.55, 0.55, 0.4, 0.25)
+
+[node name="Scroll" type="ScrollContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="SavedListVBox" type="VBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="EmptyStateLabel" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/SavedWorldsPanel/VBox"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
+theme_override_font_sizes/font_size = 14
+text = "No saved worlds yet.
+Create a new frontier on the right to begin."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CreateWorldPanel" type="PanelContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox"]
+custom_minimum_size = Vector2(420, 400)
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dark_card")
+
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SectionTitle" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 18
+text = "Create New World"
+
+[node name="HeaderDivider" type="ColorRect" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.55, 0.55, 0.4, 0.25)
+
+[node name="NameGroup" type="VBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="NameLabel" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/NameGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.678431, 0.72549, 0.588235, 1)
+theme_override_font_sizes/font_size = 11
+text = "WORLD NAME"
+
+[node name="WorldNameInput" type="LineEdit" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/NameGroup"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "New Frontier"
+placeholder_text = "Enter world name..."
+
+[node name="SeedGroup" type="VBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SeedLabel" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/SeedGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.678431, 0.72549, 0.588235, 1)
+theme_override_font_sizes/font_size = 11
+text = "WORLD SEED"
+
+[node name="SeedRow" type="HBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/SeedGroup"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SeedInput" type="LineEdit" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/SeedGroup/SeedRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "1337"
+placeholder_text = "Numeric seed..."
+
+[node name="RandomSeedButton" type="Button" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/SeedGroup/SeedRow"]
+custom_minimum_size = Vector2(124, 42)
+layout_mode = 2
+theme_type_variation = &"OliveButton"
+theme_override_font_sizes/font_size = 12
+text = "RANDOMIZE ↻"
+
+[node name="SizeGroup" type="VBoxContainer" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SizeLabel" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/SizeGroup"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.678431, 0.72549, 0.588235, 1)
+theme_override_font_sizes/font_size = 11
+text = "MAP SIZE"
+
+[node name="MapSizeOption" type="OptionButton" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox/SizeGroup"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="GeneratePlayButton" type="Button" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"GoldButton"
+theme_override_font_sizes/font_size = 14
+text = "GENERATE & PLAY  →"
+
+[node name="StatusLabel" type="Label" parent="RootMargin/RootVBox/ContentCenter/ContentVBox/ColumnsHBox/CreateWorldPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.75, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1

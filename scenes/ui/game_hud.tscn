@@ -1,0 +1,508 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/game_hud.gd" id="2_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+bg_color = Color(0.0862745, 0.2, 0.14902, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.501961, 0.454902, 0.301961, 0.8)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="HUD" type="CanvasLayer"]
+script = ExtResource("2_hud")
+
+[node name="TelemetryPanel" type="PanelContainer" parent="."]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 412.0
+offset_bottom = 178.0
+theme = ExtResource("1_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="TelemetryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="TitleLabel" type="Label" parent="TelemetryPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
+theme_override_font_sizes/font_size = 13
+text = "EXOFARM // FRONTIER STATUS"
+
+[node name="DayTimeLabel" type="Label" parent="TelemetryPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.921569, 0.894118, 0.768627, 1)
+theme_override_font_sizes/font_size = 11
+text = "Day 1 · 08:24 | Clear"
+
+[node name="ResourcesLabel" type="Label" parent="TelemetryPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.701961, 0.866667, 0.607843, 1)
+theme_override_font_sizes/font_size = 11
+text = "Wood: 0 | Crops: 0 | RP: 120"
+
+[node name="ActiveGearLabel" type="Label" parent="TelemetryPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.752941, 0.831373, 0.690196, 1)
+theme_override_font_sizes/font_size = 11
+text = "Tool: [1] Hoe | Seed: Wheat"
+
+[node name="PowerLabel" type="Label" parent="TelemetryPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.909804, 0.784314, 0.443137, 1)
+theme_override_font_sizes/font_size = 11
+text = "Power: +0W / -0W | Batt: 0/0Wh"
+
+[node name="StatusLabel" type="Label" parent="TelemetryPanel/VBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.556863, 0.823529, 0.784314, 1)
+theme_override_font_sizes/font_size = 11
+text = ""
+
+[node name="QuickBar" type="HBoxContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -450.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 60.0
+grow_horizontal = 0
+theme = ExtResource("1_theme")
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="TechButton" type="Button" parent="QuickBar"]
+custom_minimum_size = Vector2(104, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+text = "[T] Tech Tree"
+
+[node name="GraftButton" type="Button" parent="QuickBar"]
+custom_minimum_size = Vector2(114, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+text = "[G] Graft Lab"
+
+[node name="BagButton" type="Button" parent="QuickBar"]
+custom_minimum_size = Vector2(96, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+text = "[I] Bag"
+
+[node name="PauseButton" type="Button" parent="QuickBar"]
+custom_minimum_size = Vector2(92, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+text = "[Esc] Menu"
+
+[node name="CrosshairCenter" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Reticle" type="ColorRect" parent="CrosshairCenter"]
+custom_minimum_size = Vector2(4, 4)
+layout_mode = 2
+mouse_filter = 2
+color = Color(0.952941, 0.92549, 0.784314, 0.85)
+
+[node name="HelpPanel" type="PanelContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -444.0
+offset_top = -270.0
+offset_right = -24.0
+offset_bottom = -114.0
+grow_horizontal = 0
+grow_vertical = 0
+theme = ExtResource("1_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="HelpPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HelpTitle" type="Label" parent="HelpPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
+theme_override_font_sizes/font_size = 12
+text = "CONTROLS"
+
+[node name="HelpText" type="Label" parent="HelpPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.921569, 0.894118, 0.768627, 1)
+theme_override_font_sizes/font_size = 11
+text = "[WASD] Move | [Mouse/Q/E] Look/Orbit | [F] Align
+[LMB] Use/Build | [Shift+LMB] 3x3 Machinery | [RMB/X] Demolish
+[1-5] Tools | [6-0] Structures | [B] Switch Kit (Irrig/Power/Home)
+[C] Cycle Crop/Hybrid | [V] Fertilize | [P] Deploy Bot
+[I] Bag | [T] Tech | [G] Graft Lab | [Esc] Pause"
+
+[node name="FeedbackLabel" type="Label" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -134.0
+offset_right = 300.0
+offset_bottom = -104.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = ExtResource("1_theme")
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+
+[node name="TileInspector" type="PanelContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -256.0
+offset_right = 344.0
+offset_bottom = -114.0
+grow_vertical = 0
+theme = ExtResource("1_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="TileInspector"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="InspectorTitle" type="Label" parent="TileInspector/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
+theme_override_font_sizes/font_size = 12
+text = "TARGET TILE INSPECTOR"
+
+[node name="InspectorBody" type="Label" parent="TileInspector/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.921569, 0.894118, 0.768627, 1)
+theme_override_font_sizes/font_size = 11
+text = "Aim at ground within reach..."
+
+[node name="HotbarPanel" type="PanelContainer" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -416.0
+offset_top = -98.0
+offset_right = 416.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = ExtResource("1_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="HotbarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TopBar" type="HBoxContainer" parent="HotbarPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="KitToggleButton" type="Button" parent="HotbarPanel/VBox/TopBar"]
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="CropCycleButton" type="Button" parent="HotbarPanel/VBox/TopBar"]
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="SlotRow" type="HBoxContainer" parent="HotbarPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Slot0" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot1" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot2" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot3" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot4" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot5" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot6" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot7" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot8" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="Slot9" type="Button" parent="HotbarPanel/VBox/SlotRow"]
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+theme_override_font_sizes/font_size = 11
+
+[node name="InventoryPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -256.0
+offset_top = -182.0
+offset_right = 256.0
+offset_bottom = 182.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="InventoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="InventoryPanel/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="InventoryPanel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
+theme_override_font_sizes/font_size = 14
+text = "INVENTORY (24 SLOTS)"
+
+[node name="CloseButton" type="Button" parent="InventoryPanel/VBox/Header"]
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+text = "×"
+
+[node name="SlotGrid" type="GridContainer" parent="InventoryPanel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 6
+
+[node name="Inv0" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv1" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv2" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv3" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv4" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv5" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv6" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv7" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv8" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv9" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv10" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv11" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv12" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv13" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv14" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv15" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv16" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv17" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv18" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv19" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv20" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv21" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv22" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"
+
+[node name="Inv23" type="Button" parent="InventoryPanel/VBox/SlotGrid"]
+custom_minimum_size = Vector2(72, 54)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"OutlineButton"

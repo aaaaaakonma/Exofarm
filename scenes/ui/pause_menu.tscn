@@ -1,0 +1,355 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_card"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.105882, 0.239216, 0.172549, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.619608, 0.490196, 0.290196, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="PauseMenu" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0392157, 0.0784314, 0.0588235, 0.72)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseCard" type="PanelContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause_card")
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/PauseCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox"]
+layout_mode = 2
+
+[node name="LeftLabel" type="Label" parent="CenterContainer/PauseCard/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.9)
+theme_override_font_sizes/font_size = 10
+text = "EXOFARM"
+
+[node name="RightLabel" type="Label" parent="CenterContainer/PauseCard/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.9)
+theme_override_font_sizes/font_size = 10
+text = "FIELD SESSION / PAUSED"
+horizontal_alignment = 2
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PauseCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 32
+text = "P A U S E D"
+horizontal_alignment = 1
+
+[node name="OrnamentRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="LineL" type="ColorRect" parent="CenterContainer/PauseCard/VBox/OrnamentRow"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+color = Color(0.619608, 0.568627, 0.376471, 0.5)
+
+[node name="Diamond" type="Label" parent="CenterContainer/PauseCard/VBox/OrnamentRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
+theme_override_font_sizes/font_size = 10
+text = "◆"
+
+[node name="LineR" type="ColorRect" parent="CenterContainer/PauseCard/VBox/OrnamentRow"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+color = Color(0.619608, 0.568627, 0.376471, 0.5)
+
+[node name="SpacerTop" type="Control" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+
+[node name="ResumeButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"GoldButton"
+
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/ResumeButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/ResumeButton/Row"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12549, 0.160784, 0.109804, 1)
+theme_override_font_sizes/font_size = 13
+text = "▶"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/ResumeButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12549, 0.160784, 0.109804, 1)
+theme_override_font_sizes/font_size = 13
+text = "RESUME"
+vertical_alignment = 1
+
+[node name="SaveButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/SaveButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/SaveButton/Row"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "▣"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/SaveButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "SAVE GAME"
+vertical_alignment = 1
+
+[node name="LoadButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/LoadButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/LoadButton/Row"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "▤"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/LoadButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "LOAD GAME"
+vertical_alignment = 1
+
+[node name="SettingsButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/SettingsButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/SettingsButton/Row"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 14
+text = "⚙"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/SettingsButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "SETTINGS"
+vertical_alignment = 1
+
+[node name="MainMenuButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/MainMenuButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/MainMenuButton/Row"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "⌂"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/MainMenuButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "MAIN MENU"
+vertical_alignment = 1
+
+[node name="QuitButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/QuitButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/QuitButton/Row"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 14
+text = "×"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/QuitButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 13
+text = "QUIT TO DESKTOP"
+vertical_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+
+[node name="FooterDivider" type="ColorRect" parent="CenterContainer/PauseCard/VBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.619608, 0.568627, 0.376471, 0.35)
+
+[node name="FooterRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox"]
+layout_mode = 2
+
+[node name="WorldLabel" type="Label" parent="CenterContainer/PauseCard/VBox/FooterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.85)
+theme_override_font_sizes/font_size = 10
+text = "WORLD: NEW FRONTIER"
+
+[node name="TimeLabel" type="Label" parent="CenterContainer/PauseCard/VBox/FooterRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.85)
+theme_override_font_sizes/font_size = 10
+text = "DAY 01 · 08:24"
+horizontal_alignment = 2

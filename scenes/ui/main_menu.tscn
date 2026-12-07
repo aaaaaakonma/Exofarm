@@ -1,0 +1,289 @@
+[gd_scene load_steps=6 format=3 uid="uid://chjxlsvgtn3xe"]
+
+[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://cj6cftgh0e325" path="res://scripts/main_menu.gd" id="2_main_menu"]
+[ext_resource type="Script" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
+[ext_resource type="Script" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
+[ext_resource type="PackedScene" path="res://scenes/ui/save_management.tscn" id="5_save_mgmt"]
+[ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="6_settings"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_main_menu")
+
+[node name="Backdrop" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_backdrop")
+mode = 1
+
+[node name="MenuCenter" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="MenuCenter"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="BrandRow" type="HBoxContainer" parent="MenuCenter/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Emblem" type="Control" parent="MenuCenter/VBox/BrandRow"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+size_flags_vertical = 4
+script = ExtResource("4_emblem")
+
+[node name="TitleLabel" type="Label" parent="MenuCenter/VBox/BrandRow"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 42
+text = "E X O F A R M"
+
+[node name="ButtonsVBox" type="VBoxContainer" parent="MenuCenter/VBox"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 12
+
+[node name="PlayButton" type="Button" parent="MenuCenter/VBox/ButtonsVBox"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+theme_type_variation = &"GoldButton"
+
+[node name="Row" type="HBoxContainer" parent="MenuCenter/VBox/ButtonsVBox/PlayButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_right = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="MenuCenter/VBox/ButtonsVBox/PlayButton/Row"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.141176, 0.180392, 0.121569, 1)
+theme_override_font_sizes/font_size = 15
+text = "▶"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="MenuCenter/VBox/ButtonsVBox/PlayButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.12549, 0.160784, 0.109804, 1)
+theme_override_font_sizes/font_size = 16
+text = "Play"
+vertical_alignment = 1
+
+[node name="Chevron" type="Label" parent="MenuCenter/VBox/ButtonsVBox/PlayButton/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.247059, 0.258824, 0.164706, 0.85)
+theme_override_font_sizes/font_size = 16
+text = "›"
+vertical_alignment = 1
+
+[node name="SaveMgmtButton" type="Button" parent="MenuCenter/VBox/ButtonsVBox"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="MenuCenter/VBox/ButtonsVBox/SaveMgmtButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_right = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="MenuCenter/VBox/ButtonsVBox/SaveMgmtButton/Row"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 0.9)
+theme_override_font_sizes/font_size = 15
+text = "▤"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="MenuCenter/VBox/ButtonsVBox/SaveMgmtButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 16
+text = "Save Management"
+vertical_alignment = 1
+
+[node name="Chevron" type="Label" parent="MenuCenter/VBox/ButtonsVBox/SaveMgmtButton/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 0.7)
+theme_override_font_sizes/font_size = 16
+text = "›"
+vertical_alignment = 1
+
+[node name="SettingsButton" type="Button" parent="MenuCenter/VBox/ButtonsVBox"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="MenuCenter/VBox/ButtonsVBox/SettingsButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_right = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="MenuCenter/VBox/ButtonsVBox/SettingsButton/Row"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 0.9)
+theme_override_font_sizes/font_size = 16
+text = "⚙"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="MenuCenter/VBox/ButtonsVBox/SettingsButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 16
+text = "Settings"
+vertical_alignment = 1
+
+[node name="Chevron" type="Label" parent="MenuCenter/VBox/ButtonsVBox/SettingsButton/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 0.7)
+theme_override_font_sizes/font_size = 16
+text = "›"
+vertical_alignment = 1
+
+[node name="QuitButton" type="Button" parent="MenuCenter/VBox/ButtonsVBox"]
+custom_minimum_size = Vector2(320, 52)
+layout_mode = 2
+theme_type_variation = &"CopperButton"
+
+[node name="Row" type="HBoxContainer" parent="MenuCenter/VBox/ButtonsVBox/QuitButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_right = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Label" parent="MenuCenter/VBox/ButtonsVBox/QuitButton/Row"]
+custom_minimum_size = Vector2(22, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 0.9)
+theme_override_font_sizes/font_size = 16
+text = "×"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Text" type="Label" parent="MenuCenter/VBox/ButtonsVBox/QuitButton/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
+theme_override_font_sizes/font_size = 16
+text = "Quit"
+vertical_alignment = 1
+
+[node name="Chevron" type="Label" parent="MenuCenter/VBox/ButtonsVBox/QuitButton/Row"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 0.7)
+theme_override_font_sizes/font_size = 16
+text = "›"
+vertical_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="MenuCenter/VBox"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+
+[node name="FooterMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -44.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 22
+
+[node name="FooterHBox" type="HBoxContainer" parent="FooterMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LeftTag" type="Label" parent="FooterMargin/FooterHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.85, 0.85, 0.72, 0.75)
+theme_override_font_sizes/font_size = 10
+text = "GROW BEYOND THE KNOWN"
+
+[node name="RightTag" type="Label" parent="FooterMargin/FooterHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.72, 0.75)
+theme_override_font_sizes/font_size = 10
+text = "EXOFARM · ALPHA"
+horizontal_alignment = 2
+
+[node name="SaveManagement" parent="." instance=ExtResource("5_save_mgmt")]
+visible = false
+layout_mode = 1
+
+[node name="SettingsMenu" parent="." instance=ExtResource("6_settings")]
+visible = false
+layout_mode = 1

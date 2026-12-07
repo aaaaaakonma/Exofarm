@@ -1,0 +1,41 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# SCons / C++ compilation artifacts
+*.obj
+*.os
+*.o
+*.pdb
+*.exp
+*.lib
+*.ilk
+*.dblite
+.sconsign*
+.sconf_temp/
+config.log
+
+# Executables & dynamic libraries (built locally)
+*.exe
+*.a
+bin/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Tool, asset, and export caches
+tools/.tile_cache/
+assets/
+graphify-out/
+*.zip
+
+# Temp / backup files
+~*
+*.tmp
+*.bak
+*.import
+test_*.txt
+*.log
+
