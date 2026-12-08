@@ -225,6 +225,35 @@ custom_minimum_size = Vector2(210, 38)
 layout_mode = 2
 size_flags_vertical = 4
 
+[node name="DivRenderDist" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.55, 0.55, 0.4, 0.22)
+
+[node name="RenderDistanceRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+layout_mode = 2
+
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/RenderDistanceRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/RenderDistanceRow/LabelVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Render Distance"
+
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/RenderDistanceRow/LabelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
+theme_override_font_sizes/font_size = 11
+text = "Terrain chunk streaming, foliage, and view distance."
+
+[node name="RenderDistanceOption" type="OptionButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/RenderDistanceRow"]
+custom_minimum_size = Vector2(210, 38)
+layout_mode = 2
+size_flags_vertical = 4
+
 [node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2

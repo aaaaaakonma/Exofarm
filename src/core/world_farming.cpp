@@ -106,16 +106,17 @@ bool SimWorld::harvest_crop(int32_t x, int32_t y) {
     if (harvest_seed == 0) harvest_seed = 1;
     ItemData crop_item = ItemData::generate(harvest_seed);
 
+    uint64_t drop_item_id = crop_to_item_id(c_type);
+    if (drop_item_id == 0) drop_item_id = harvest_seed;
+
     EntityID drop_id = spawn_entity(EntityType::ITEM, drop_x, drop_y, 16 * ONE, 1, 0);
-    equip_item(drop_id, 0, harvest_seed);
+    equip_item(drop_id, 0, drop_item_id);
     _last_dropped_item = drop_id;
     _last_generated_item = crop_item;
 
     if (c_pre == static_cast<uint8_t>(CropPrefix::SUCCULENT_FRUIT)) {
-        uint64_t bonus_seed = harvest_seed ^ 0x5949454C44ULL; // "YIELD"
-        if (bonus_seed == 0) bonus_seed = 2;
         EntityID bonus_id = spawn_entity(EntityType::ITEM, drop_x + (4 * ONE), drop_y + (4 * ONE), 16 * ONE, 1, 0);
-        equip_item(bonus_id, 0, bonus_seed);
+        equip_item(bonus_id, 0, drop_item_id);
     }
 
     return true;
@@ -543,6 +544,7 @@ void SimWorld::_do_place_structure(int32_t x, int32_t y, uint8_t structure_type)
 
     _structure_type[idx] = structure_type;
     _water_pressure[idx] = 0;
+    if (!_water_stored.empty()) _water_stored[idx] = 0;
     if (!_power_stored.empty()) _power_stored[idx] = 0;
 
     auto it = std::lower_bound(_placed_structures.begin(), _placed_structures.end(), idx);
@@ -566,6 +568,7 @@ void SimWorld::_do_remove_structure(int32_t x, int32_t y) {
     }
     _structure_type[idx] = 0;
     _water_pressure[idx] = 0;
+    if (!_water_stored.empty()) _water_stored[idx] = 0;
     if (!_power_grid_id.empty()) _power_grid_id[idx] = -1;
     if (!_power_generated.empty()) _power_generated[idx] = 0;
     if (!_power_consumed.empty()) _power_consumed[idx] = 0;

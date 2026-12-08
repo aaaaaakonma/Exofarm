@@ -5,10 +5,13 @@ extends Node3D
 ## camera-relative movement, day-night atmosphere, farming, building, and automation.
 
 const BotanicalTreeMaterials = preload("res://scripts/botanical_tree_materials.gd")
+const VoxelBlockMaterialsScript = preload("res://scripts/voxel_block_materials.gd")
+const ColonyContractsScript = preload("res://scripts/colony_contracts.gd")
 const FarmVisualsScript = preload("res://scripts/farm_visuals.gd")
 const GameHudScript = preload("res://scripts/game_hud.gd")
 
-const TREE_CHUNK_RADIUS: int = 3 # 7x7 active chunk window around player
+const VOXEL_CHUNK_CELLS: int = 64
+const MAX_VOXEL_CHUNKS_PER_FRAME: int = 1
 const MAX_TREE_CHUNKS_PER_FRAME: int = 2
 const WATER_POLL_INTERVAL: float = 0.125
 const HUD_UPDATE_INTERVAL: float = 0.1
@@ -32,12 +35,14 @@ const STRUCTURE_NAMES: Dictionary = {
 	10: "Power Pole",
 	11: "Farmhouse",
 	12: "Wooden Fence",
-	13: "Storage Chest"
+	13: "Storage Chest",
+	14: "Water Cistern",
+	15: "Wind Turbine"
 }
 const STRUCTURE_WOOD_COSTS: Dictionary = {
 	1: 4, 2: 6, 3: 1, 4: 4, 5: 10,
 	6: 3, 7: 6, 8: 8, 9: 6, 10: 2,
-	11: 15, 12: 1, 13: 4
+	11: 15, 12: 1, 13: 4, 14: 5, 15: 7
 }
 const STRUCTURE_REQUIRED_TECH: Dictionary = {
 	1: "seed_selection",
@@ -52,7 +57,9 @@ const STRUCTURE_REQUIRED_TECH: Dictionary = {
 	10: "solar_grid",
 	11: "seed_selection",
 	12: "seed_selection",
-	13: "seed_selection"
+	13: "seed_selection",
+	14: "smart_irrigation",
+	15: "solar_grid"
 }
 const TECH_DISPLAY_NAMES: Dictionary = {
 	"seed_selection": "Seed Selection",
@@ -74,12 +81,14 @@ const KIT_STRUCTURES: Array = [
 	[
 		{"name": "Solar Pnl", "type": 7},
 		{"name": "Hydro Trb", "type": 8},
+		{"name": "Wind Trb", "type": 15},
 		{"name": "Battery", "type": 9},
-		{"name": "Pwr Pole", "type": 10},
-		{"name": "Bridge", "type": 6}
+		{"name": "Pwr Pole", "type": 10}
 	],
 	[
 		{"name": "Farmhouse", "type": 11},
+		{"name": "Cistern", "type": 14},
+		{"name": "Bridge", "type": 6},
 		{"name": "Fence", "type": 12},
 		{"name": "Chest", "type": 13}
 	]
@@ -105,11 +114,17 @@ var sea_level: float = 4.0
 @onready var env_node: WorldEnvironment = $WorldEnvironment
 
 # Chunked Tree & Procedural Vegetation State
+var tree_chunk_radius: int = 2 # 5x5 active chunk window around player (scaled by graphics quality)
+var tree_visibility_end: float = 130.0
 var loaded_tree_chunks: Dictionary = {} # Vector2i -> Node3D
 var current_chunk_coords: Vector2i = Vector2i(-9999, -9999)
 var _pending_tree_chunks: Array[Vector2i] = []
 var tree_bark_material: StandardMaterial3D
 var _tree_trunk_shape: CylinderShape3D
+var _bush_scenes: Array[PackedScene] = []
+var _rock_meshes: Array[Mesh] = []
+var _rock_material: StandardMaterial3D
+var _rock_shape: SphereShape3D
 
 # Deployed Farm Bot Visuals
 var _bots_root: Node3D
@@ -134,6 +149,10 @@ var sim_target_z: float = 0.0
 var sim_vel_x: float = 0.0
 var sim_vel_z: float = 0.0
 var visual_pos: Vector3 = Vector3.ZERO
+var _player_vy: float = 0.0
+var _is_grounded: bool = true
+var _is_swimming: bool = false
+var _jump_held_prev: bool = false
 
 # 3rd Person Camera Rig
 @onready var camera_3d: Camera3D = $CameraRig/Camera3D
@@ -156,11 +175,16 @@ var camera_collision_clearance: float = 0.35
 
 # Cached Data & Voxel Materials
 var elevation_data: PackedInt32Array
-var voxel_mat: StandardMaterial3D
+var voxel_mat: Material
 var voxel_water_mat: Material
+var terrain_chunk_radius: int = 1 # 3x3 active 128m chunks around player (scaled by graphics quality)
+var terrain_chunk_meshes: Dictionary = {}
 var water_chunk_meshes: Dictionary = {}
+var _current_voxel_chunk: Vector2i = Vector2i(-9999, -9999)
+var _pending_voxel_chunks: Array[Vector2i] = []
 var _water_poll_accum: float = 0.0
 var _hud_update_accum: float = 0.0
+var _lighting_update_accum: float = 0.0
 var _hud_dirty: bool = true
 
 # UI / HUD & Overlay Screens
@@ -186,11 +210,16 @@ var _last_marker_tile: Vector2i = Vector2i(-999, -999)
 var _last_marker_color: Color = Color(-1.0, -1.0, -1.0, -1.0)
 var _last_inspected_tile: Vector2i = Vector2i(-999, -999)
 
-var selected_slot: int = 0 # 0..4 tools, 5..9 structures
+var selected_slot: int = 0 # 0..2 tools, 3 seed, 4..8 structures, 9 equipped block
 var build_kit: int = 0     # 0 = Irrigation, 1 = Power & Bridge, 2 = Homestead
 var selected_crop_type: int = 1 # 1..5
 var action_cooldown: float = 0.0
 var farm_sync_ticks: int = 0
+var equipped_voxel_item_id: int = 0
+var equipped_voxel_name: String = ""
+var _digger_holding: bool = false
+var _digger_hold_time: float = 0.0
+var _digger_hold_triggered: bool = false
 
 var wood_count: int = 0
 var harvested_crops: Dictionary = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
@@ -233,7 +262,7 @@ func _ready() -> void:
 		generate_world(current_seed)
 
 	_update_camera_transform(0.0)
-	_update_day_night_lighting()
+	_update_day_night_lighting(0.0, true)
 	_refresh_hotbar_ui()
 	_update_hud_status_and_inspector(true)
 
@@ -322,28 +351,47 @@ func _init_player_character() -> void:
 	player_anim = player_char.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	player_skeleton = player_char.find_child("Skeleton3D", true, false) as Skeleton3D
 	if player_anim:
-		for anim_name in ["Walk", "Run"]:
+		for anim_name in ["WalkCycle_24f", "RunCycle_16f", "SwimIdle_48f", "SwimForward_36f", "Walk", "Run"]:
 			if player_anim.has_animation(anim_name):
 				var anim := player_anim.get_animation(anim_name)
 				if anim:
 					anim.loop_mode = Animation.LOOP_LINEAR
+		if player_anim.has_animation("JumpAndLand"):
+			var janim := player_anim.get_animation("JumpAndLand")
+			if janim:
+				janim.loop_mode = Animation.LOOP_NONE
 		player_anim.stop()
 	if player_skeleton:
 		player_skeleton.reset_bone_poses()
 
 
-func _update_player_animation(move_speed_per_tick: float) -> void:
+func _update_player_animation(move_speed_per_tick: float, is_sprinting: bool, is_swimming: bool, is_grounded: bool) -> void:
 	if not player_anim:
 		return
 	var speed_mps := move_speed_per_tick * 60.0
+	if not is_grounded and not is_swimming:
+		if player_anim.has_animation("JumpAndLand"):
+			if player_anim.current_animation != "JumpAndLand":
+				player_anim.play("JumpAndLand", 0.08)
+			player_anim.speed_scale = 1.5
+		return
+
+	if is_swimming:
+		var swim_anim := "SwimForward_36f" if speed_mps > 0.35 else "SwimIdle_48f"
+		if player_anim.has_animation(swim_anim):
+			if player_anim.current_animation != swim_anim or not player_anim.is_playing():
+				player_anim.play(swim_anim, 0.2)
+			player_anim.speed_scale = clampf(speed_mps / 2.2, 0.85, 1.5) if swim_anim == "SwimForward_36f" else 1.0
+		return
+
 	if speed_mps > 0.35:
-		var target_anim := "Run" if (speed_mps > 3.2 and player_anim.has_animation("Run")) else "Walk"
+		var target_anim := "RunCycle_16f" if (is_sprinting and player_anim.has_animation("RunCycle_16f")) else "WalkCycle_24f"
 		if not player_anim.has_animation(target_anim):
-			target_anim = "Run" if player_anim.has_animation("Run") else ""
-		if not target_anim.is_empty():
+			target_anim = "Run" if (is_sprinting and player_anim.has_animation("Run")) else "Walk"
+		if player_anim.has_animation(target_anim):
 			if player_anim.current_animation != target_anim or not player_anim.is_playing():
 				player_anim.play(target_anim, 0.15)
-			player_anim.speed_scale = clampf(speed_mps / (4.5 if target_anim == "Run" else 2.5), 0.7, 1.8)
+			player_anim.speed_scale = clampf(speed_mps / (3.2 if is_sprinting else 2.4), 0.75, 1.8)
 	else:
 		if player_anim.is_playing():
 			player_anim.stop()
@@ -360,6 +408,12 @@ func _connect_hud() -> void:
 	hud.grafting_lab_requested.connect(_open_grafting_lab)
 	hud.pause_requested.connect(func(): _toggle_overlay(pause_menu))
 	hud.inventory_toggled.connect(_on_inventory_toggled)
+	hud.rest_requested.connect(_on_farmhouse_rest_requested)
+	hud.contract_ship_requested.connect(_on_contract_ship_requested)
+	hud.shop_buy_requested.connect(_on_shop_buy_requested)
+	hud.chest_deposit_all_requested.connect(_on_chest_deposit_all_requested)
+	hud.chest_withdraw_requested.connect(_on_chest_withdraw_requested)
+	hud.modal_closed.connect(_on_hud_modal_closed)
 	_refresh_hotbar_ui()
 
 
@@ -412,6 +466,60 @@ func _apply_runtime_settings(s: Dictionary) -> void:
 	if hud:
 		hud.set_controls_hint_visible(bool(s.get("show_controls_hint", true)))
 
+	var quality: int = clampi(int(s.get("graphics_quality", 2)), 0, 3)
+	var render_dist: int = clampi(int(s.get("render_distance", 1)), 0, 3)
+	var new_terrain_rad := 1
+	var new_tree_rad := 2
+	var cam_far := 260.0
+	var shadow_dist := 95.0
+	var fog_dens := 0.0020
+	match quality:
+		0: shadow_dist = 55.0
+		1: shadow_dist = 80.0
+		2: shadow_dist = 105.0
+		3: shadow_dist = 145.0
+	match render_dist:
+		0: # Near
+			new_terrain_rad = 1
+			new_tree_rad = 1
+			tree_visibility_end = 85.0
+			cam_far = 190.0
+			fog_dens = 0.0030
+		1: # Normal
+			new_terrain_rad = 1
+			new_tree_rad = 2
+			tree_visibility_end = 120.0
+			cam_far = 250.0
+			fog_dens = 0.0022
+		2: # Far
+			new_terrain_rad = 2
+			new_tree_rad = 2
+			tree_visibility_end = 155.0
+			cam_far = 330.0
+			fog_dens = 0.0016
+		3: # Ultra
+			new_terrain_rad = 2
+			new_tree_rad = 3
+			tree_visibility_end = 200.0
+			cam_far = 420.0
+			fog_dens = 0.0012
+
+	if camera_3d:
+		camera_3d.far = cam_far
+	if sun_light:
+		sun_light.directional_shadow_max_distance = shadow_dist
+	if env_node and env_node.environment:
+		env_node.environment.fog_density = fog_dens
+
+	if new_terrain_rad != terrain_chunk_radius:
+		terrain_chunk_radius = new_terrain_rad
+		if not elevation_data.is_empty():
+			_update_active_voxel_chunks(true)
+	if new_tree_rad != tree_chunk_radius:
+		tree_chunk_radius = new_tree_rad
+		if not elevation_data.is_empty():
+			_update_active_tree_chunks(true)
+
 
 func _on_research_updated(_points: int, _unlocked: Array[String]) -> void:
 	if hud:
@@ -421,7 +529,8 @@ func _on_research_updated(_points: int, _unlocked: Array[String]) -> void:
 
 
 func _is_any_overlay_open() -> bool:
-	return pause_menu.visible or tech_tree.visible or grafting_lab.visible or settings_menu.visible or save_management.visible
+	var modal_open := hud != null and hud.is_modal_open()
+	return pause_menu.visible or tech_tree.visible or grafting_lab.visible or settings_menu.visible or save_management.visible or modal_open
 
 
 func _is_inventory_open() -> bool:
@@ -438,6 +547,8 @@ func _close_all_overlays() -> void:
 	grafting_lab.visible = false
 	settings_menu.visible = false
 	save_management.visible = false
+	if hud:
+		hud.close_modals()
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if _is_inventory_open() else Input.MOUSE_MODE_CAPTURED
 	_hud_dirty = true
@@ -488,6 +599,21 @@ func _on_inventory_toggled(is_open: bool) -> void:
 
 func _on_inventory_slot_clicked(idx: int) -> void:
 	var slots: Array = Sim.get_inventory()
+	if idx >= 0 and idx < slots.size():
+		var clicked: Dictionary = slots[idx]
+		var iid := int(clicked.get("item_id", 0))
+		var cnt := int(clicked.get("count", 0))
+		var is_block := bool(clicked.get("is_block", iid > 1000 and iid <= 1015))
+		if is_block and cnt > 0 and hud.selected_inv_slot < 0:
+			equipped_voxel_item_id = iid
+			equipped_voxel_name = str(clicked.get("name", "Block"))
+			selected_slot = 9
+			hud.selected_inv_slot = -1
+			hud.toggle_inventory(false)
+			_on_inventory_toggled(false)
+			_refresh_hotbar_ui()
+			_show_feedback("Equipped %s in [0] Block" % equipped_voxel_name, Color(0.45, 0.9, 1.0), 1.8)
+			return
 	if hud.selected_inv_slot < 0:
 		if idx >= 0 and idx < slots.size():
 			var s: Dictionary = slots[idx]
@@ -529,9 +655,6 @@ func _restore_saved_world(snap_bytes: PackedByteArray) -> bool:
 	_last_marker_tile = Vector2i(-999, -999)
 	_last_inspected_tile = Vector2i(-999, -999)
 
-	_build_terrain_mesh()
-	_build_water_surface()
-
 	var render_states := Sim.get_player_render_state(0)
 	if render_states.size() >= 8:
 		player_id = int(render_states[0])
@@ -541,11 +664,20 @@ func _restore_saved_world(snap_bytes: PackedByteArray) -> bool:
 		sim_vel_z = float(render_states[5])
 		var start_y := sample_ground_height(sim_target_x, sim_target_z)
 		visual_pos = Vector3(sim_target_x, start_y, sim_target_z)
+		_player_vy = 0.0
+		_is_grounded = true
+		_is_swimming = false
 		player_visual.global_position = visual_pos
 		cam_target = visual_pos + Vector3(0, camera_head_offset, 0)
 		current_cam_distance = target_cam_distance
 	else:
 		_spawn_player()
+
+	_clear_terrain_chunk_meshes()
+	_clear_water_chunk_meshes()
+	_update_active_voxel_chunks(true)
+	Sim.clear_dirty_terrain_chunks()
+	Sim.clear_dirty_water_chunks()
 
 	_clear_tree_chunks()
 	_update_active_tree_chunks(true)
@@ -566,9 +698,12 @@ func generate_world(seed_val: int) -> void:
 	_last_marker_tile = Vector2i(-999, -999)
 	_last_inspected_tile = Vector2i(-999, -999)
 
-	_build_terrain_mesh()
-	_build_water_surface()
 	_spawn_player()
+	_clear_terrain_chunk_meshes()
+	_clear_water_chunk_meshes()
+	_update_active_voxel_chunks(true)
+	Sim.clear_dirty_terrain_chunks()
+	Sim.clear_dirty_water_chunks()
 
 	_clear_tree_chunks()
 	_update_active_tree_chunks(true)
@@ -579,19 +714,72 @@ func generate_world(seed_val: int) -> void:
 	_rebuild_bot_visuals()
 
 
+func _clear_terrain_chunk_meshes() -> void:
+	_current_voxel_chunk = Vector2i(-9999, -9999)
+	_pending_voxel_chunks.clear()
+	for k in terrain_chunk_meshes:
+		var mi: MeshInstance3D = terrain_chunk_meshes[k]
+		if is_instance_valid(mi):
+			mi.queue_free()
+	terrain_chunk_meshes.clear()
+
+
+func _rebuild_terrain_chunk(cx: int, cy: int) -> void:
+	var key := Vector2i(cx, cy)
+	var chunk_mesh = Sim.build_voxel_terrain_chunk_mesh(cx, cy, cell_size, elevation_scale, voxel_height, VOXEL_CHUNK_CELLS)
+	if chunk_mesh == null or chunk_mesh.get_surface_count() == 0:
+		if terrain_chunk_meshes.has(key):
+			var old_mi: MeshInstance3D = terrain_chunk_meshes[key]
+			if is_instance_valid(old_mi):
+				old_mi.queue_free()
+			terrain_chunk_meshes.erase(key)
+		return
+	var mi: MeshInstance3D = terrain_chunk_meshes.get(key, null)
+	if not is_instance_valid(mi):
+		mi = MeshInstance3D.new()
+		mi.name = "TerrainChunk_%d_%d" % [cx, cy]
+		mi.material_override = voxel_mat
+		terrain_mesh_instance.add_child(mi)
+		terrain_chunk_meshes[key] = mi
+	mi.mesh = chunk_mesh
+
+
+func _is_voxel_chunk_in_range(cx: int, cy: int) -> bool:
+	if _current_voxel_chunk.x < 0:
+		return false
+	return abs(cx - _current_voxel_chunk.x) <= terrain_chunk_radius and abs(cy - _current_voxel_chunk.y) <= terrain_chunk_radius
+
+
+func _update_dirty_terrain_chunks() -> void:
+	if not terrain_mesh_instance:
+		return
+	var dirty: PackedInt32Array = Sim.get_dirty_terrain_chunks()
+	if dirty.is_empty():
+		return
+	if voxel_mat == null:
+		voxel_mat = VoxelBlockMaterialsScript.create_voxel_terrain_material()
+	var i := 0
+	while i + 1 < dirty.size():
+		var cx := dirty[i]
+		var cy := dirty[i + 1]
+		if _is_voxel_chunk_in_range(cx, cy):
+			_rebuild_terrain_chunk(cx, cy)
+		i += 2
+	Sim.clear_dirty_terrain_chunks()
+
+
 func _build_terrain_mesh() -> void:
 	if not terrain_mesh_instance:
 		return
-	var vox_mesh = Sim.build_voxel_terrain_array_mesh(cell_size, elevation_scale, voxel_height, 64)
-	if vox_mesh and vox_mesh.get_surface_count() > 0:
-		terrain_mesh_instance.mesh = vox_mesh
-		if voxel_mat == null:
-			voxel_mat = StandardMaterial3D.new()
-			voxel_mat.vertex_color_use_as_albedo = true
-			voxel_mat.roughness = 0.88
-			voxel_mat.metallic = 0.0
-			voxel_mat.cull_mode = BaseMaterial3D.CULL_BACK
-		terrain_mesh_instance.material_override = voxel_mat
+	terrain_mesh_instance.position = Vector3.ZERO
+	_clear_terrain_chunk_meshes()
+	terrain_mesh_instance.mesh = null
+	if elevation_data.is_empty():
+		return
+	if voxel_mat == null:
+		voxel_mat = VoxelBlockMaterialsScript.create_voxel_terrain_material()
+	_update_active_voxel_chunks(true)
+	Sim.clear_dirty_terrain_chunks()
 
 
 func _ensure_voxel_water_material() -> void:
@@ -622,7 +810,7 @@ func _clear_water_chunk_meshes() -> void:
 
 func _rebuild_water_chunk(cx: int, cy: int) -> void:
 	var key := Vector2i(cx, cy)
-	var chunk_mesh = Sim.build_voxel_water_chunk_mesh(cx, cy, cell_size, elevation_scale, voxel_height, 64)
+	var chunk_mesh = Sim.build_voxel_water_chunk_mesh(cx, cy, cell_size, elevation_scale, voxel_height, VOXEL_CHUNK_CELLS)
 	if chunk_mesh == null or chunk_mesh.get_surface_count() == 0:
 		if water_chunk_meshes.has(key):
 			var old_mi: MeshInstance3D = water_chunk_meshes[key]
@@ -649,7 +837,10 @@ func _update_dirty_water_chunks() -> void:
 	_ensure_voxel_water_material()
 	var i := 0
 	while i + 1 < dirty.size():
-		_rebuild_water_chunk(dirty[i], dirty[i + 1])
+		var cx := dirty[i]
+		var cy := dirty[i + 1]
+		if _is_voxel_chunk_in_range(cx, cy):
+			_rebuild_water_chunk(cx, cy)
 		i += 2
 	Sim.clear_dirty_water_chunks()
 
@@ -666,12 +857,70 @@ func _build_water_surface() -> void:
 		return
 
 	_ensure_voxel_water_material()
-	var chunks_x := int((map_width + 63) / 64)
-	var chunks_y := int((map_height + 63) / 64)
-	for cy in range(chunks_y):
-		for cx in range(chunks_x):
-			_rebuild_water_chunk(cx, cy)
+	_update_active_voxel_chunks(true)
 	Sim.clear_dirty_water_chunks()
+
+
+func _update_active_voxel_chunks(force: bool = false) -> void:
+	if elevation_data.is_empty() or not terrain_mesh_instance or not water_mesh_instance:
+		return
+	var chunk_world := float(VOXEL_CHUNK_CELLS) * cell_size
+	var chunks_x := int((map_width + VOXEL_CHUNK_CELLS - 1) / VOXEL_CHUNK_CELLS)
+	var chunks_y := int((map_height + VOXEL_CHUNK_CELLS - 1) / VOXEL_CHUNK_CELLS)
+	var pcx := clampi(int(floor(visual_pos.x / chunk_world)), 0, chunks_x - 1)
+	var pcy := clampi(int(floor(visual_pos.z / chunk_world)), 0, chunks_y - 1)
+	var new_chunk := Vector2i(pcx, pcy)
+
+	if force or new_chunk != _current_voxel_chunk:
+		_current_voxel_chunk = new_chunk
+		if voxel_mat == null:
+			voxel_mat = VoxelBlockMaterialsScript.create_voxel_terrain_material()
+		_ensure_voxel_water_material()
+
+		var required: Dictionary = {}
+		_pending_voxel_chunks.clear()
+		for dy in range(-terrain_chunk_radius, terrain_chunk_radius + 1):
+			for dx in range(-terrain_chunk_radius, terrain_chunk_radius + 1):
+				var cx := pcx + dx
+				var cy := pcy + dy
+				if cx >= 0 and cx < chunks_x and cy >= 0 and cy < chunks_y:
+					var ckey := Vector2i(cx, cy)
+					required[ckey] = true
+					if not terrain_chunk_meshes.has(ckey) or not water_chunk_meshes.has(ckey):
+						if force:
+							_rebuild_terrain_chunk(cx, cy)
+							_rebuild_water_chunk(cx, cy)
+						else:
+							_pending_voxel_chunks.append(ckey)
+
+		if not _pending_voxel_chunks.is_empty():
+			_pending_voxel_chunks.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+				var da := (a.x - pcx) * (a.x - pcx) + (a.y - pcy) * (a.y - pcy)
+				var db := (b.x - pcx) * (b.x - pcx) + (b.y - pcy) * (b.y - pcy)
+				return da < db
+			)
+
+		for dict in [terrain_chunk_meshes, water_chunk_meshes]:
+			var to_remove: Array[Vector2i] = []
+			for ckey in dict.keys():
+				if not required.has(ckey):
+					to_remove.append(ckey)
+			for ckey in to_remove:
+				var mi: MeshInstance3D = dict[ckey]
+				if is_instance_valid(mi):
+					mi.queue_free()
+				dict.erase(ckey)
+
+	if not _pending_voxel_chunks.is_empty():
+		var built := 0
+		while not _pending_voxel_chunks.is_empty() and built < MAX_VOXEL_CHUNKS_PER_FRAME:
+			var next_key: Vector2i = _pending_voxel_chunks.pop_front()
+			if _is_voxel_chunk_in_range(next_key.x, next_key.y):
+				if not terrain_chunk_meshes.has(next_key):
+					_rebuild_terrain_chunk(next_key.x, next_key.y)
+				if not water_chunk_meshes.has(next_key):
+					_rebuild_water_chunk(next_key.x, next_key.y)
+				built += 1
 
 
 func _spawn_player() -> void:
@@ -685,6 +934,9 @@ func _spawn_player() -> void:
 
 	var start_y = sample_ground_height(sim_target_x, sim_target_z)
 	visual_pos = Vector3(sim_target_x, start_y, sim_target_z)
+	_player_vy = 0.0
+	_is_grounded = true
+	_is_swimming = false
 	player_visual.global_position = visual_pos
 	cam_target = visual_pos + Vector3(0, camera_head_offset, 0)
 	current_cam_distance = target_cam_distance
@@ -711,8 +963,8 @@ func _update_active_tree_chunks(force: bool = false) -> void:
 		var required_chunks: Dictionary = {}
 		_pending_tree_chunks.clear()
 
-		for dy in range(-TREE_CHUNK_RADIUS, TREE_CHUNK_RADIUS + 1):
-			for dx in range(-TREE_CHUNK_RADIUS, TREE_CHUNK_RADIUS + 1):
+		for dy in range(-tree_chunk_radius, tree_chunk_radius + 1):
+			for dx in range(-tree_chunk_radius, tree_chunk_radius + 1):
 				var cx := pcx + dx
 				var cy := pcy + dy
 				if cx >= 0 and cx < grid_size.x and cy >= 0 and cy < grid_size.y:
@@ -789,11 +1041,15 @@ func _load_tree_chunk(cx: int, cy: int) -> void:
 				var b_inst := MeshInstance3D.new()
 				b_inst.mesh = res["bark_mesh"]
 				b_inst.material_override = tree_bark_material
+				b_inst.visibility_range_end = tree_visibility_end
+				b_inst.visibility_range_end_margin = 16.0
 				tree_node.add_child(b_inst)
 			if res.has("foliage_mesh") and res["foliage_mesh"] != null:
 				var f_inst := MeshInstance3D.new()
 				f_inst.mesh = res["foliage_mesh"]
 				f_inst.material_override = BotanicalTreeMaterials.get_foliage_shader_material(species)
+				f_inst.visibility_range_end = tree_visibility_end
+				f_inst.visibility_range_end_margin = 16.0
 				tree_node.add_child(f_inst)
 
 		var col_body := StaticBody3D.new()
@@ -802,6 +1058,115 @@ func _load_tree_chunk(cx: int, cy: int) -> void:
 		col_shape.position = Vector3(0.0, 1.75, 0.0)
 		col_body.add_child(col_shape)
 		tree_node.add_child(col_body)
+
+	var props_node := Node3D.new()
+	props_node.name = "Props"
+	chunk_node.add_child(props_node)
+	_populate_chunk_props(props_node, cx, cy)
+
+
+func _ensure_prop_assets() -> void:
+	if _bush_scenes.is_empty():
+		for path in ["res://assets/models/bush_1.glb", "res://assets/models/bush_2.glb", "res://assets/models/bush_3.glb"]:
+			var ps: PackedScene = load(path)
+			if ps:
+				_bush_scenes.append(ps)
+	if _rock_material == null:
+		_rock_material = StandardMaterial3D.new()
+		var rock_tex: Texture2D = load("res://assets/voxel/Rock.jpg")
+		if rock_tex:
+			_rock_material.albedo_texture = rock_tex
+		_rock_material.albedo_color = Color(0.82, 0.80, 0.76)
+		_rock_material.roughness = 0.92
+	if _rock_shape == null:
+		_rock_shape = SphereShape3D.new()
+		_rock_shape.radius = 0.55
+	if _rock_meshes.is_empty():
+		for v in range(3):
+			_rock_meshes.append(_build_rock_mesh(v))
+
+
+func _build_rock_mesh(variant: int) -> ArrayMesh:
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.65
+	sphere.height = 0.95
+	sphere.radial_segments = 7 + variant
+	sphere.rings = 4
+	var arrays := sphere.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9001 + variant * 7919
+	for i in range(verts.size()):
+		var p := verts[i]
+		# Deterministic spatial hash so seam vertices displace identically
+		var h := sin(p.x * 7.3 + float(variant) * 1.7) * cos(p.z * 6.1 + p.y * 5.3)
+		var disp := 0.82 + 0.30 * absf(h)
+		p.x *= disp
+		p.z *= disp
+		p.y = maxf(0.0, (p.y + 0.42) * (0.78 + 0.22 * disp))
+		verts[i] = p
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays, Mesh.PRIMITIVE_TRIANGLES)
+	st.generate_normals()
+	return st.commit()
+
+
+func _populate_chunk_props(props_node: Node3D, cx: int, cy: int) -> void:
+	_ensure_prop_assets()
+	var prop_data: PackedFloat32Array = Sim.get_prop_render_data(cx, cy)
+	var prop_count: int = prop_data.size() / 10
+	for i in range(prop_count):
+		var off := i * 10
+		var raw_x: float = prop_data[off + 0]
+		var raw_z: float = prop_data[off + 2]
+		var ptype: int = int(prop_data[off + 6])
+		var variant: int = int(prop_data[off + 7])
+		var p_scale: float = clampf(prop_data[off + 8], 0.65, 1.5)
+		var yaw: float = prop_data[off + 9]
+		var ground_y := sample_ground_height(raw_x, raw_z)
+
+		if ptype == 0 and not _bush_scenes.is_empty():
+			var b_scene: PackedScene = _bush_scenes[variant % _bush_scenes.size()]
+			var b_node := b_scene.instantiate() as Node3D
+			if b_node:
+				b_node.position = Vector3(raw_x, ground_y - 0.05, raw_z)
+				b_node.rotation = Vector3(0.0, yaw, 0.0)
+				b_node.scale = Vector3.ONE * p_scale
+				props_node.add_child(b_node)
+		elif ptype == 1 and not _rock_meshes.is_empty():
+			var r_inst := MeshInstance3D.new()
+			r_inst.mesh = _rock_meshes[variant % _rock_meshes.size()]
+			r_inst.material_override = _rock_material
+			r_inst.position = Vector3(raw_x, ground_y - 0.05, raw_z)
+			r_inst.rotation = Vector3(0.0, yaw, 0.0)
+			r_inst.scale = Vector3.ONE * p_scale
+			r_inst.visibility_range_end = tree_visibility_end
+			r_inst.visibility_range_end_margin = 16.0
+			var col_body := StaticBody3D.new()
+			var col_shape := CollisionShape3D.new()
+			col_shape.shape = _rock_shape
+			col_shape.position = Vector3(0.0, 0.35, 0.0)
+			col_body.add_child(col_shape)
+			r_inst.add_child(col_body)
+			props_node.add_child(r_inst)
+
+
+func _refresh_props_near(wx: float, wz: float) -> void:
+	var chunk_world := 16.0 * cell_size
+	var cx := int(floor(wx / chunk_world))
+	var cy := int(floor(wz / chunk_world))
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var ckey := Vector2i(cx + dx, cy + dy)
+			var cnode: Node3D = loaded_tree_chunks.get(ckey, null)
+			if not is_instance_valid(cnode):
+				continue
+			var pnode := cnode.get_node_or_null("Props") as Node3D
+			if pnode:
+				for ch in pnode.get_children():
+					ch.queue_free()
+				_populate_chunk_props(pnode, ckey.x, ckey.y)
 
 
 func _remove_tree_visual_near(tpos: Vector3, chunk_x: int, chunk_y: int) -> void:
@@ -917,7 +1282,10 @@ func _snap_camera_behind_player() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			if _is_inventory_open():
+			if hud and hud.is_modal_open():
+				hud.close_modals()
+				_on_hud_modal_closed()
+			elif _is_inventory_open():
 				hud.toggle_inventory(false)
 				_on_inventory_toggled(false)
 			else:
@@ -946,12 +1314,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			is_rmb_down = event.pressed
 			if event.pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 				_demolish_targeted_structure()
-		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+					Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+				elif selected_slot == 0:
+					if Input.is_key_pressed(KEY_SHIFT):
+						_dig_voxel_at_target()
+						action_cooldown = ACTION_COOLDOWN_SEC
+					else:
+						_digger_holding = true
+						_digger_hold_time = 0.0
+						_digger_hold_triggered = false
+				else:
+					_perform_primary_action()
+					action_cooldown = ACTION_COOLDOWN_SEC
 			else:
-				_perform_primary_action()
-				action_cooldown = ACTION_COOLDOWN_SEC
+				if _digger_holding:
+					var was_triggered := _digger_hold_triggered
+					_digger_holding = false
+					_digger_hold_time = 0.0
+					_digger_hold_triggered = false
+					if not was_triggered and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+						_perform_primary_action()
+						action_cooldown = ACTION_COOLDOWN_SEC
 
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -963,8 +1349,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_snap_camera_behind_player()
 			KEY_B:
 				_toggle_build_kit()
+			KEY_M:
+				if farm_visuals:
+					var next_ov := not farm_visuals.utility_overlay_enabled
+					farm_visuals.set_utility_overlay_enabled(next_ov)
+					_show_feedback("Utility Overlay: ON (Water & Power)" if next_ov else "Utility Overlay: OFF", Color(0.45, 0.9, 1.0), 1.8)
 			KEY_C:
 				_cycle_crop_type()
+			KEY_E:
+				_perform_context_interact()
+			KEY_Q:
+				_eat_one_crop()
 			KEY_V:
 				_apply_fertilizer_at_target()
 			KEY_P:
@@ -984,9 +1379,9 @@ func _physics_process(delta: float) -> void:
 	var aim_vec := Vector2.ZERO
 
 	if not blocked:
-		if Input.is_key_pressed(KEY_Q):
+		if Input.is_key_pressed(KEY_LEFT):
 			cam_rot_y = wrapf(cam_rot_y + 90.0 * delta, -180.0, 180.0)
-		if Input.is_key_pressed(KEY_E):
+		if Input.is_key_pressed(KEY_RIGHT):
 			cam_rot_y = wrapf(cam_rot_y - 90.0 * delta, -180.0, 180.0)
 
 		var yaw_rad = deg_to_rad(cam_rot_y)
@@ -1033,7 +1428,39 @@ func _process(delta: float) -> void:
 	var t_visual = 1.0 - exp(-20.0 * safe_delta)
 	visual_pos.x = lerp(visual_pos.x, sim_target_x, t_visual)
 	visual_pos.z = lerp(visual_pos.z, sim_target_z, t_visual)
-	visual_pos.y = sample_ground_height(visual_pos.x, visual_pos.z)
+	var ground_y := sample_ground_height(visual_pos.x, visual_pos.z)
+	var water_h := sea_level * elevation_scale
+	var swim_surface_y := water_h - 0.45
+	var in_deep_water := ground_y < (water_h - 0.35)
+
+	var jump_held := (not _is_gameplay_blocked()) and Input.is_key_pressed(KEY_SPACE)
+	var jump_just_pressed := jump_held and not _jump_held_prev
+	_jump_held_prev = jump_held
+
+	if in_deep_water and visual_pos.y <= water_h - 0.15:
+		_is_swimming = true
+		_is_grounded = false
+		if jump_just_pressed:
+			_player_vy = 5.5
+			_is_swimming = false
+		else:
+			_player_vy = 0.0
+			visual_pos.y = lerp(visual_pos.y, max(ground_y, swim_surface_y), 1.0 - exp(-10.0 * safe_delta))
+	else:
+		_is_swimming = false
+		if _is_grounded and jump_just_pressed:
+			_player_vy = 6.5
+			_is_grounded = false
+		if not _is_grounded:
+			_player_vy -= 18.0 * safe_delta
+			visual_pos.y += _player_vy * safe_delta
+			if visual_pos.y <= ground_y:
+				visual_pos.y = ground_y
+				_player_vy = 0.0
+				_is_grounded = true
+		else:
+			visual_pos.y = ground_y
+
 	player_visual.global_position = visual_pos
 
 	var move_vel_3d = Vector3(sim_vel_x, 0.0, sim_vel_z)
@@ -1048,13 +1475,15 @@ func _process(delta: float) -> void:
 			var target_yaw = atan2(p_cam_fwd.x, p_cam_fwd.z)
 			player_visual.rotation.y = lerp_angle(player_visual.rotation.y, target_yaw, t_rot)
 
-	_update_player_animation(move_vel_3d.length())
+	var is_sprinting := (not _is_gameplay_blocked()) and Input.is_key_pressed(KEY_SHIFT)
+	_update_player_animation(move_vel_3d.length(), is_sprinting, _is_swimming, _is_grounded)
 
 	var head_target = visual_pos + Vector3(0, camera_head_offset, 0)
 	var t_cam = 1.0 - exp(-14.0 * safe_delta)
 	cam_target = cam_target.lerp(head_target, t_cam)
 	_update_camera_transform(safe_delta)
 
+	_update_active_voxel_chunks(false)
 	_update_active_tree_chunks(false)
 
 	# C++ tick_environment() already steps voxel water every 4 ticks; poll dirty chunks at ~8 Hz.
@@ -1064,14 +1493,31 @@ func _process(delta: float) -> void:
 		_update_dirty_water_chunks()
 
 	_update_targeted_tile()
-	_update_day_night_lighting()
+	if farm_visuals:
+		var preview_stype := 0
+		if not _is_gameplay_blocked() and selected_slot >= 4 and selected_slot <= 8:
+			var klist: Array = KIT_STRUCTURES[build_kit]
+			var kidx := selected_slot - 4
+			if kidx >= 0 and kidx < klist.size():
+				preview_stype = int(klist[kidx]["type"])
+		farm_visuals.update_placement_preview(targeted_tile, preview_stype, Callable(self, "sample_ground_height"))
+	_update_day_night_lighting(safe_delta)
 	_update_bots(safe_delta)
 
 	if not _is_gameplay_blocked():
+		if GameSession.tick_passive_stamina_regen(safe_delta):
+			_hud_dirty = true
+		if _digger_holding and selected_slot == 0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			if not _digger_hold_triggered:
+				_digger_hold_time += safe_delta
+				if _digger_hold_time >= 0.35:
+					_digger_hold_triggered = true
+					_dig_voxel_at_target()
+					action_cooldown = ACTION_COOLDOWN_SEC
 		if action_cooldown > 0.0:
 			action_cooldown -= safe_delta
 		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			if selected_slot in [0, 1, 2, 3, 4]:
+			if selected_slot in [1, 2, 3]:
 				_perform_primary_action()
 				action_cooldown = ACTION_COOLDOWN_SEC
 
@@ -1092,9 +1538,14 @@ func _process(delta: float) -> void:
 				_show_feedback(str(save_res.get("error", "Auto-save failed.")), Color(1.0, 0.45, 0.35), 3.0)
 
 
-func _update_day_night_lighting() -> void:
+func _update_day_night_lighting(delta: float = 0.0, force: bool = false) -> void:
 	if not sun_light or not env_node:
 		return
+	if not force:
+		_lighting_update_accum += delta
+		if _lighting_update_accum < 0.5:
+			return
+		_lighting_update_accum = 0.0
 	var tod: float = Sim.get_time_of_day() # 0..1 (0.25 sunrise, 0.50 noon, 0.75 sunset)
 	var irr: float = clampf(Sim.get_solar_irradiance(), 0.0, 1.0)
 	var sun_elev_deg: float = sin((tod - 0.25) * TAU) * 68.0
@@ -1144,11 +1595,13 @@ func _update_day_night_lighting() -> void:
 
 
 func _get_active_tool_label() -> String:
-	if selected_slot < 5:
-		var labels := ["Hoe", "Watering Can", "Seed Bag", "Sickle", "Axe"]
+	if selected_slot < 4:
+		var labels := ["Digger", "Water", "Axe & Hammer", "Seed"]
 		return labels[selected_slot]
+	if selected_slot == 9:
+		return equipped_voxel_name if not equipped_voxel_name.is_empty() else "Block (Empty)"
 	var kit_list: Array = KIT_STRUCTURES[build_kit]
-	var s_idx := selected_slot - 5
+	var s_idx := selected_slot - 4
 	if s_idx >= 0 and s_idx < kit_list.size():
 		return str(kit_list[s_idx]["name"])
 	return "Empty"
@@ -1164,7 +1617,7 @@ func _update_hud_status_and_inspector(update_inspector_too: bool) -> void:
 	if not hud:
 		return
 	var sim_tick: int = Sim.current_tick()
-	var day_num: int = (sim_tick / 7200) + 1
+	var day_num: int = (sim_tick / 32768) + 1
 	var power_summary: Dictionary = Sim.get_power_summary()
 	var tod: float = float(power_summary.get("time_of_day", Sim.get_time_of_day()))
 	var weather_idx: int = int(Sim.get_weather_state())
@@ -1175,8 +1628,12 @@ func _update_hud_status_and_inspector(update_inspector_too: bool) -> void:
 	hud.update_gameplay_status(
 		day_num, tod, weather_idx, power_summary,
 		wood_count, harvested_crops, GameSession.research_points,
-		_get_active_tool_label(), _get_active_crop_label(), status_note
+		_get_active_tool_label(), _get_active_crop_label(), status_note,
+		GameSession.credits, GameSession.stamina, GameSession.max_stamina
 	)
+
+	_refresh_objective_tracker()
+	_refresh_interact_prompt()
 
 	if update_inspector_too:
 		_last_inspected_tile = targeted_tile
@@ -1194,9 +1651,9 @@ func _distance_to_tile(tile: Vector2i) -> float:
 
 func _select_hotbar_slot(idx: int) -> void:
 	var clamped: int = clampi(idx, 0, 9)
-	if clamped >= 5:
+	if clamped >= 4 and clamped <= 8:
 		var kit_list: Array = KIT_STRUCTURES[build_kit]
-		if (clamped - 5) >= kit_list.size():
+		if (clamped - 4) >= kit_list.size():
 			return
 	selected_slot = clamped
 	_refresh_hotbar_ui()
@@ -1205,8 +1662,8 @@ func _select_hotbar_slot(idx: int) -> void:
 
 func _toggle_build_kit() -> void:
 	build_kit = (build_kit + 1) % KIT_STRUCTURES.size()
-	if selected_slot >= 5 and (selected_slot - 5) >= KIT_STRUCTURES[build_kit].size():
-		selected_slot = 5
+	if selected_slot >= 4 and selected_slot <= 8 and (selected_slot - 4) >= KIT_STRUCTURES[build_kit].size():
+		selected_slot = 4
 	_refresh_hotbar_ui()
 	_hud_dirty = true
 	var kit_names := ["Irrigation & Water", "Power & Bridge", "Homestead & Props"]
@@ -1261,7 +1718,7 @@ func _cycle_crop_type() -> void:
 
 func _refresh_hotbar_ui() -> void:
 	if hud:
-		hud.refresh_hotbar(selected_slot, build_kit, selected_crop_type, KIT_STRUCTURES, active_hybrid_name)
+		hud.refresh_hotbar(selected_slot, build_kit, selected_crop_type, KIT_STRUCTURES, active_hybrid_name, equipped_voxel_name)
 
 
 func _can_build_structure_type(stype: int) -> Dictionary:
@@ -1276,7 +1733,7 @@ func _can_build_structure_type(stype: int) -> Dictionary:
 
 
 func _get_sweep_offsets() -> Array[Vector2i]:
-	if Input.is_key_pressed(KEY_SHIFT) and selected_slot in [0, 1, 2, 3]:
+	if Input.is_key_pressed(KEY_SHIFT) and selected_slot in [0, 1, 3]:
 		if GameSession.is_tech_unlocked("field_machinery"):
 			var area: Array[Vector2i] = []
 			for dy in range(-1, 2):
@@ -1285,6 +1742,27 @@ func _get_sweep_offsets() -> Array[Vector2i]:
 			return area
 		_show_feedback("Research Field Machinery [T] for 3x3 sweeps", Color(1.0, 0.78, 0.35), 1.8)
 	return [Vector2i.ZERO]
+
+
+func _try_spend_stamina(cost: float) -> bool:
+	if GameSession.consume_stamina(cost):
+		return true
+	_show_feedback("Exhausted! Eat a crop [Q] or rest at a Farmhouse [E]", Color(1.0, 0.45, 0.35), 2.2)
+	return false
+
+
+func _record_milestone(mid: String, delta: int = 1) -> void:
+	var completed: Dictionary = GameSession.record_milestone_progress(mid, delta)
+	if not completed.is_empty():
+		_show_feedback(
+			"Milestone Complete: %s (+%d RP, +%d Cr)!" % [
+				str(completed.get("title", "")),
+				int(completed.get("rp", 0)),
+				int(completed.get("credits", 0))
+			],
+			Color(1.0, 0.88, 0.35), 3.4
+		)
+	_hud_dirty = true
 
 
 func _is_valid_tile(tx: int, ty: int) -> bool:
@@ -1307,7 +1785,9 @@ func _perform_primary_action() -> void:
 	var is_sweep := offsets.size() > 1
 
 	match selected_slot:
-		0: # HOE
+		0: # [1] DIGGER (Tap = Furrow, fallback = Dig Voxel on rock/non-tillable)
+			if not _try_spend_stamina(3.0):
+				return
 			var tilled := 0
 			for off in offsets:
 				var cx := tx + off.x
@@ -1315,10 +1795,13 @@ func _perform_primary_action() -> void:
 				if _is_valid_tile(cx, cy) and Sim.till_soil(cx, cy):
 					tilled += 1
 			if tilled > 0:
-				_show_feedback("Tilled %d tile(s)" % tilled if is_sweep else "Tilled soil at (%d, %d)" % [tx, ty], Color(0.6, 0.95, 0.5), 1.6)
-			else:
-				_show_feedback("Cannot till here (water, rock, tree, or structure)", Color(1.0, 0.4, 0.35), 1.8)
-		1: # WATERING CAN
+				_show_feedback("Dug %d furrow(s)" % tilled if is_sweep else "Dug furrow at (%d, %d)" % [tx, ty], Color(0.6, 0.95, 0.5), 1.6)
+			elif not _dig_voxel_at_target(false):
+				GameSession.restore_stamina(3.0)
+				_show_feedback("Cannot dig furrow here (hold LMB to dig voxel)", Color(1.0, 0.4, 0.35), 1.8)
+		1: # [2] WATER
+			if not _try_spend_stamina(2.0):
+				return
 			var watered := 0
 			for off in offsets:
 				var cx := tx + off.x
@@ -1328,58 +1811,26 @@ func _perform_primary_action() -> void:
 			if watered > 0:
 				var moist = Sim.get_soil_moisture(tx, ty)
 				_show_feedback("Watered %d tile(s)" % watered if is_sweep else "Watered (%d, %d) -> %.0f%% moisture" % [tx, ty, moist], Color(0.35, 0.85, 1.0), 1.6)
-		2: # SEED BAG
-			var planted := 0
-			for off in offsets:
-				var cx := tx + off.x
-				var cy := ty + off.y
-				if _is_valid_tile(cx, cy) and Sim.plant_crop(cx, cy, selected_crop_type, active_hybrid_prefix, active_hybrid_suffix, active_hybrid_implicit):
-					planted += 1
-			if planted > 0:
-				var seed_label := _get_active_crop_label()
-				_show_feedback("Planted %d %s" % [planted, seed_label] if is_sweep else "Planted %s at (%d, %d)" % [seed_label, tx, ty], Color(0.45, 1.0, 0.55), 1.6)
 			else:
-				_show_feedback("Till soil with [1] Hoe before planting!", Color(1.0, 0.75, 0.3), 2.0)
-		3: # SICKLE
-			var total_yield := 0
-			var total_rp := 0
-			var last_cname := "Crop"
-			for off in offsets:
-				var cx := tx + off.x
-				var cy := ty + off.y
-				if not _is_valid_tile(cx, cy):
-					continue
-				var info: Dictionary = Sim.get_tile_info(cx, cy)
-				var ctype := int(info.get("crop_type", 0))
-				if ctype <= 0:
-					continue
-				var cprefix := int(info.get("crop_prefix", 0))
-				var cimplicit := int(info.get("crop_implicit", 0))
-				var moisture := float(info.get("moisture", 0.0))
-				if Sim.harvest_crop(cx, cy):
-					var yield_amt := 1
-					if cprefix == 3 or cimplicit > 0:
-						yield_amt += 1
-					if moisture >= 45.0:
-						yield_amt += 1
-					var rp_gain := 5 + (3 if (cprefix > 0 or cimplicit > 0) else 0)
-					harvested_crops[ctype] = int(harvested_crops.get(ctype, 0)) + yield_amt
-					total_yield += yield_amt
-					total_rp += rp_gain
-					last_cname = str(CROP_NAMES.get(ctype, "Crop"))
-			if total_yield > 0:
-				GameSession.add_research_points(total_rp)
-				_show_feedback("Harvested +%d %s (+%d RP)" % [total_yield, last_cname, total_rp], Color(1.0, 0.88, 0.3), 2.2)
-			else:
-				_show_feedback("No mature crop to harvest here", Color(1.0, 0.55, 0.35), 1.5)
-		4: # AXE
+				GameSession.restore_stamina(2.0)
+		2: # [3] AXE & HAMMER
+			if not _try_spend_stamina(4.0):
+				return
 			var wx := (tx + 0.5) * cell_size
 			var wz := (ty + 0.5) * cell_size
 			var nearest := Sim.get_nearest_tree(Vector2(wx, wz), cell_size * 1.5)
 			if nearest.is_empty():
 				nearest = Sim.get_nearest_tree(Vector2(visual_pos.x, visual_pos.z), MAX_INTERACT_REACH)
 			if nearest.is_empty():
-				_show_feedback("No tree nearby to chop", Color(1.0, 0.55, 0.35), 1.4)
+				var hit_prop := Sim.harvest_prop(Vector2(wx, wz), 35, MAX_INTERACT_REACH)
+				if not hit_prop:
+					hit_prop = Sim.harvest_prop(Vector2(visual_pos.x, visual_pos.z), 35, MAX_INTERACT_REACH)
+				if hit_prop:
+					_refresh_props_near(wx, wz)
+					_show_feedback("Cleared rock/bush!", Color(0.85, 0.78, 0.45), 1.4)
+					return
+				GameSession.restore_stamina(4.0)
+				_show_feedback("No tree, rock, or bush nearby (RMB / [X] demolishes structures)", Color(1.0, 0.55, 0.35), 1.6)
 				return
 			var tid := int(nearest["id"])
 			var tpos: Vector3 = nearest["position"]
@@ -1388,13 +1839,32 @@ func _perform_primary_action() -> void:
 					wood_count += 2
 					GameSession.add_research_points(3)
 					_remove_tree_visual_near(tpos, int(nearest.get("chunk_x", -1)), int(nearest.get("chunk_y", -1)))
+					_record_milestone("chop_tree", 1)
 					_show_feedback("Tree felled! (+2 Wood, +3 RP | Total: %d)" % wood_count, Color(0.85, 0.75, 0.35), 2.2)
 				else:
 					var hp := Sim.get_tree_health(tid)
 					_show_feedback("Chopped tree (HP: %d)" % hp, Color(0.95, 0.85, 0.55), 1.2)
-		_: # STRUCTURE PLACEMENT (5..9)
+		3: # [4] SEED
+			if not _try_spend_stamina(1.0):
+				return
+			var planted := 0
+			for off in offsets:
+				var cx := tx + off.x
+				var cy := ty + off.y
+				if _is_valid_tile(cx, cy) and Sim.plant_crop(cx, cy, selected_crop_type, active_hybrid_prefix, active_hybrid_suffix, active_hybrid_implicit):
+					planted += 1
+			if planted > 0:
+				var seed_label := _get_active_crop_label()
+				_record_milestone("till_plant", planted)
+				_show_feedback("Planted %d %s" % [planted, seed_label] if is_sweep else "Planted %s at (%d, %d)" % [seed_label, tx, ty], Color(0.45, 1.0, 0.55), 1.6)
+			else:
+				GameSession.restore_stamina(1.0)
+				_show_feedback("Dig a furrow with [1] Digger before planting!", Color(1.0, 0.75, 0.3), 2.0)
+		9: # [0] EQUIPPED VOXEL BLOCK / RAMP
+			_place_equipped_voxel_at_target()
+		_: # [5..9] STRUCTURE PLACEMENT (slots 4..8)
 			var kit_list: Array = KIT_STRUCTURES[build_kit]
-			var struct_idx: int = selected_slot - 5
+			var struct_idx: int = selected_slot - 4
 			if struct_idx < 0 or struct_idx >= kit_list.size():
 				return
 			var entry: Dictionary = kit_list[struct_idx]
@@ -1407,6 +1877,7 @@ func _perform_primary_action() -> void:
 			var cost: int = int(check["cost"])
 			if Sim.try_place_structure(tx, ty, stype):
 				wood_count -= cost
+				_record_milestone("build_infra", 1)
 				_show_feedback("Built %s (-%d Wood)" % [sname, cost], Color(0.35, 1.0, 0.75), 2.0)
 			else:
 				var reason := "Blocked (tree, crop, or existing structure)"
@@ -1421,6 +1892,350 @@ func _perform_primary_action() -> void:
 	if farm_visuals:
 		farm_visuals.sync_from_bridge(Sim, Callable(self, "sample_ground_height"))
 	_hud_dirty = true
+
+
+func _find_top_voxel_gz(tx: int, ty: int) -> int:
+	if not _is_valid_tile(tx, ty):
+		return -999
+	var idx := ty * map_width + tx
+	var el_world := 0.0
+	if idx >= 0 and idx < elevation_data.size():
+		el_world = (float(elevation_data[idx]) / 65536.0) * elevation_scale
+	var base_gz := int(round(el_world / (voxel_height * 0.5)))
+	for gz in range(base_gz + 16, base_gz - 16, -1):
+		if Sim.get_voxel(tx, ty, gz) != 0:
+			return gz
+	return base_gz
+
+
+func _dig_voxel_at_target(spend_stamina: bool = true) -> bool:
+	if targeted_tile.x < 0 or targeted_tile.y < 0:
+		return false
+	if _distance_to_tile(targeted_tile) > MAX_INTERACT_REACH:
+		return false
+	if spend_stamina and not _try_spend_stamina(4.0):
+		return false
+	var top_gz := _find_top_voxel_gz(targeted_tile.x, targeted_tile.y)
+	if top_gz <= -64:
+		if spend_stamina:
+			GameSession.restore_stamina(4.0)
+		return false
+	if Sim.dig_voxel(targeted_tile.x, targeted_tile.y, top_gz):
+		_update_dirty_terrain_chunks()
+		_update_dirty_water_chunks()
+		_record_milestone("dig_terrain", 1)
+		_show_feedback("Dug voxel block (added to [I] Bag)", Color(0.82, 0.78, 0.55), 1.6)
+		return true
+	if spend_stamina:
+		GameSession.restore_stamina(4.0)
+	return false
+
+
+func _place_equipped_voxel_at_target() -> void:
+	if equipped_voxel_item_id <= 1000:
+		_show_feedback("Open [I] Bag and click a voxel block to equip it in [0]!", Color(1.0, 0.78, 0.35), 2.2)
+		return
+	var top_gz := _find_top_voxel_gz(targeted_tile.x, targeted_tile.y)
+	if Sim.place_voxel_from_inventory(targeted_tile.x, targeted_tile.y, top_gz + 1, equipped_voxel_item_id):
+		_update_dirty_terrain_chunks()
+		_update_dirty_water_chunks()
+		if Sim.get_inventory_count(equipped_voxel_item_id) <= 0:
+			_show_feedback("Placed last %s" % equipped_voxel_name, Color(0.95, 0.82, 0.45), 1.8)
+			equipped_voxel_item_id = 0
+			equipped_voxel_name = ""
+			_refresh_hotbar_ui()
+		else:
+			_show_feedback("Placed %s" % equipped_voxel_name, Color(0.55, 0.92, 0.75), 1.4)
+	else:
+		_show_feedback("Cannot place block here (out of stock or blocked)", Color(1.0, 0.45, 0.35), 1.8)
+
+
+func _harvest_at_target() -> bool:
+	if targeted_tile.x < 0 or targeted_tile.y < 0:
+		return false
+	if _distance_to_tile(targeted_tile) > MAX_INTERACT_REACH:
+		return false
+	var offsets: Array[Vector2i] = [Vector2i.ZERO]
+	if GameSession.is_tech_unlocked("field_machinery") and Input.is_key_pressed(KEY_SHIFT):
+		offsets.clear()
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				offsets.append(Vector2i(dx, dy))
+
+	var total_yield := 0
+	var total_rp := 0
+	var last_cname := "Crop"
+	for off in offsets:
+		var cx := targeted_tile.x + off.x
+		var cy := targeted_tile.y + off.y
+		if not _is_valid_tile(cx, cy):
+			continue
+		var info: Dictionary = Sim.get_tile_info(cx, cy)
+		var ctype := int(info.get("crop_type", 0))
+		if ctype <= 0:
+			continue
+		var cprefix := int(info.get("crop_prefix", 0))
+		var cimplicit := int(info.get("crop_implicit", 0))
+		var moisture := float(info.get("moisture", 0.0))
+		if Sim.harvest_crop(cx, cy):
+			var yield_amt := 1
+			if cprefix == 3 or cimplicit > 0:
+				yield_amt += 1
+			if moisture >= 45.0:
+				yield_amt += 1
+			var rp_gain := 5 + (3 if (cprefix > 0 or cimplicit > 0) else 0)
+			harvested_crops[ctype] = int(harvested_crops.get(ctype, 0)) + yield_amt
+			total_yield += yield_amt
+			total_rp += rp_gain
+			last_cname = str(CROP_NAMES.get(ctype, "Crop"))
+
+	if total_yield > 0:
+		GameSession.add_research_points(total_rp)
+		_record_milestone("first_harvest", total_yield)
+		if farm_visuals:
+			farm_visuals.sync_from_bridge(Sim, Callable(self, "sample_ground_height"))
+		_show_feedback("Harvested +%d %s (+%d RP)" % [total_yield, last_cname, total_rp], Color(1.0, 0.88, 0.3), 2.2)
+		_hud_dirty = true
+		return true
+	return false
+
+
+func _eat_one_crop() -> void:
+	if GameSession.stamina >= GameSession.max_stamina:
+		_show_feedback("Stamina is already full!", Color(0.6, 0.9, 0.7), 1.4)
+		return
+	var spent := _consume_one_harvested_crop()
+	if spent <= 0:
+		_show_feedback("No harvested crops to eat! Harvest mature crops [E]", Color(1.0, 0.65, 0.35), 2.0)
+		return
+	GameSession.restore_stamina(25.0)
+	_hud_dirty = true
+	_show_feedback("Ate 1 %s (+25 Stamina)" % CROP_NAMES.get(spent, "Crop"), Color(0.45, 0.95, 0.55), 1.8)
+
+
+func _find_nearby_interact_structure() -> Dictionary:
+	if targeted_tile.x >= 0 and targeted_tile.y >= 0 and _distance_to_tile(targeted_tile) <= MAX_INTERACT_REACH:
+		var t_info: Dictionary = Sim.get_tile_info(targeted_tile.x, targeted_tile.y)
+		var t_st := int(t_info.get("structure_type", 0))
+		if t_st == 11 or t_st == 13:
+			return {"type": t_st, "tile": targeted_tile}
+	var ptile := Vector2i(int(floor(visual_pos.x / cell_size)), int(floor(visual_pos.z / cell_size)))
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			var tx := ptile.x + dx
+			var ty := ptile.y + dy
+			if not _is_valid_tile(tx, ty):
+				continue
+			var info: Dictionary = Sim.get_tile_info(tx, ty)
+			var st := int(info.get("structure_type", 0))
+			if st == 11 or st == 13:
+				return {"type": st, "tile": Vector2i(tx, ty)}
+	return {}
+
+
+func _perform_context_interact() -> void:
+	if _harvest_at_target():
+		return
+	var near_st := _find_nearby_interact_structure()
+	if not near_st.is_empty():
+		var stype := int(near_st.get("type", 0))
+		if stype == 11:
+			_open_farmhouse_modal()
+			return
+		elif stype == 13:
+			_open_chest_modal()
+			return
+	_show_feedback("Nothing to interact with (target a mature crop, Farmhouse, or Chest)", Color(0.85, 0.85, 0.72), 1.6)
+
+
+func _get_contract_have_count(contract: Dictionary) -> int:
+	var kind := str(contract.get("kind", ""))
+	if kind == "crop":
+		return int(harvested_crops.get(int(contract.get("crop_type", 0)), 0))
+	if kind == "wood":
+		return wood_count
+	if kind == "voxel":
+		return Sim.get_inventory_count(int(contract.get("item_id", 0)))
+	return 0
+
+
+func _open_farmhouse_modal() -> void:
+	if not hud:
+		return
+	is_rmb_down = false
+	hud.open_farmhouse(
+		GameSession.active_contracts,
+		ColonyContractsScript.SHOP_ITEMS,
+		GameSession.credits,
+		Callable(self, "_get_contract_have_count")
+	)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _open_chest_modal() -> void:
+	if not hud:
+		return
+	is_rmb_down = false
+	hud.open_chest(GameSession.chest_storage)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_hud_modal_closed() -> void:
+	if not _is_any_overlay_open() and not _is_inventory_open():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_hud_dirty = true
+
+
+func _on_farmhouse_rest_requested() -> void:
+	Sim.advance_to_dawn()
+	GameSession.restore_stamina(GameSession.max_stamina)
+	var day_num := (Sim.current_tick() / 32768) + 1
+	GameSession.refresh_daily_contracts(day_num)
+	GameSession.save_active_world(Sim, wood_count, harvested_crops, _build_gameplay_state())
+	if farm_visuals:
+		farm_visuals.sync_from_bridge(Sim, Callable(self, "sample_ground_height"))
+	hud.close_modals()
+	_on_hud_modal_closed()
+	_show_feedback("Rested until Dawn (Day %d) — Stamina 100%% & Contracts refreshed!" % day_num, Color(1.0, 0.9, 0.45), 3.0)
+
+
+func _on_contract_ship_requested(contract_slot: int) -> void:
+	for i in range(GameSession.active_contracts.size()):
+		var c: Dictionary = GameSession.active_contracts[i]
+		if int(c.get("slot", -1)) != contract_slot:
+			continue
+		var need := int(c.get("amount", 1))
+		if _get_contract_have_count(c) < need:
+			return
+		var kind := str(c.get("kind", ""))
+		if kind == "crop":
+			var ct := int(c.get("crop_type", 0))
+			harvested_crops[ct] = int(harvested_crops.get(ct, 0)) - need
+		elif kind == "wood":
+			wood_count -= need
+		elif kind == "voxel":
+			Sim.remove_inventory_item(int(c.get("item_id", 0)), need)
+		var cr := int(c.get("credits", 0))
+		var rp := int(c.get("rp", 0))
+		GameSession.add_credits(cr)
+		GameSession.add_research_points(rp)
+		GameSession.active_contracts.remove_at(i)
+		_show_feedback("Shipped %s! (+%d Cr, +%d RP)" % [str(c.get("title", "Contract")), cr, rp], Color(0.45, 0.95, 0.65), 2.6)
+		_open_farmhouse_modal()
+		_hud_dirty = true
+		return
+
+
+func _on_shop_buy_requested(shop_id: String) -> void:
+	for item in ColonyContractsScript.SHOP_ITEMS:
+		if str(item.get("id", "")) != shop_id:
+			continue
+		var cost := int(item.get("cost", 0))
+		if GameSession.credits < cost:
+			return
+		GameSession.add_credits(-cost)
+		match shop_id:
+			"rations":
+				GameSession.restore_stamina(50.0)
+			"timber":
+				wood_count += 8
+			"ramps":
+				Sim.add_inventory_item(1013, 6)
+			"grant":
+				GameSession.add_research_points(30)
+		_show_feedback("Purchased %s (-%d Cr)" % [str(item.get("name", "Supply")), cost], Color(0.45, 0.92, 1.0), 2.2)
+		_open_farmhouse_modal()
+		_hud_dirty = true
+		return
+
+
+func _on_chest_deposit_all_requested() -> void:
+	var slots: Array = Sim.get_inventory()
+	var moved := 0
+	for s in slots:
+		var iid := int(s.get("item_id", 0))
+		var cnt := int(s.get("count", 0))
+		if iid <= 1000 or cnt <= 0:
+			continue
+		if Sim.remove_inventory_item(iid, cnt):
+			moved += cnt
+			var merged := false
+			for entry in GameSession.chest_storage:
+				if int(entry.get("item_id", 0)) == iid:
+					entry["count"] = int(entry.get("count", 0)) + cnt
+					merged = true
+					break
+			if not merged:
+				GameSession.chest_storage.append({"item_id": iid, "name": str(s.get("name", "Block")), "count": cnt})
+	if moved > 0:
+		if equipped_voxel_item_id > 1000 and Sim.get_inventory_count(equipped_voxel_item_id) <= 0:
+			equipped_voxel_item_id = 0
+			equipped_voxel_name = ""
+			_refresh_hotbar_ui()
+		_show_feedback("Stored %d block(s) in Chest" % moved, Color(0.6, 0.9, 0.8), 1.8)
+	_open_chest_modal()
+
+
+func _on_chest_withdraw_requested(item_id: int) -> void:
+	for i in range(GameSession.chest_storage.size()):
+		var entry: Dictionary = GameSession.chest_storage[i]
+		if int(entry.get("item_id", 0)) != item_id:
+			continue
+		var cnt := int(entry.get("count", 0))
+		if cnt > 0 and Sim.add_inventory_item(item_id, cnt):
+			GameSession.chest_storage.remove_at(i)
+			_show_feedback("Took %s x%d" % [str(entry.get("name", "Block")), cnt], Color(0.6, 0.95, 0.7), 1.6)
+		break
+	_open_chest_modal()
+
+
+func _refresh_objective_tracker() -> void:
+	if not hud:
+		return
+	var active_m: Dictionary = ColonyContractsScript.get_active_milestone(GameSession.completed_milestones)
+	if not active_m.is_empty():
+		var mid := str(active_m["id"])
+		var cur := int(GameSession.milestone_progress.get(mid, 0))
+		var target := int(active_m.get("target", 1))
+		hud.update_objective(
+			"MILESTONE // %s" % str(active_m["title"]).to_upper(),
+			"%s (%d/%d)" % [str(active_m["desc"]), cur, target]
+		)
+		return
+	if not GameSession.active_contracts.is_empty():
+		var c: Dictionary = GameSession.active_contracts[0]
+		var have := _get_contract_have_count(c)
+		var need := int(c.get("amount", 1))
+		hud.update_objective(
+			"CONTRACT // %s" % str(c["title"]).to_upper(),
+			"Ship %s at Farmhouse (%d/%d) -> +%d Cr, +%d RP" % [
+				str(c["item_name"]), have, need, int(c["credits"]), int(c["rp"])
+			]
+		)
+		return
+	hud.update_objective("COLONY // DAILY COMPLETE", "Rest at a Farmhouse [E] to advance to dawn for new contracts.")
+
+
+func _refresh_interact_prompt() -> void:
+	if not hud:
+		return
+	if targeted_tile.x >= 0 and targeted_tile.y >= 0 and _distance_to_tile(targeted_tile) <= MAX_INTERACT_REACH:
+		var info: Dictionary = Sim.get_tile_info(targeted_tile.x, targeted_tile.y)
+		var ctype := int(info.get("crop_type", 0))
+		var cgrow := float(info.get("crop_growth", 0.0))
+		if ctype > 0 and cgrow >= 100.0:
+			hud.set_interact_prompt("[E] Harvest %s" % str(CROP_NAMES.get(ctype, "Crop")))
+			return
+	var near_st := _find_nearby_interact_structure()
+	if not near_st.is_empty():
+		var st := int(near_st.get("type", 0))
+		if st == 11:
+			hud.set_interact_prompt("[E] Open Farmhouse (Rest / Contracts / Shop)")
+			return
+		elif st == 13:
+			hud.set_interact_prompt("[E] Open Storage Chest")
+			return
+	hud.set_interact_prompt("")
 
 
 func _demolish_targeted_structure() -> void:

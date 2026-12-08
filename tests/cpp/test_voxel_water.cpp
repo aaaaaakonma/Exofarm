@@ -207,6 +207,19 @@ int main() {
         TEST_REQUIRE(wland1 == wland0);
         TEST_REQUIRE(wocean1 == wocean0);
 
+        // Verify mid-channel / deep river cells hold real volumetric depth (> 0.75 half-voxel baseline)
+        int32_t max_land_vol = 0;
+        {
+            const auto& el = map_w.get_elevation();
+            const auto& vl = map_w.get_voxel_water_vol();
+            for (size_t i = 0; i < el.size(); ++i) {
+                if (el[i] > 0 && vl[i] > max_land_vol) {
+                    max_land_vol = vl[i];
+                }
+            }
+        }
+        TEST_REQUIRE(max_land_vol > (ONE * 3) / 4);
+
         // Verify true steady state (no volume drift or visual churn on further ticks)
         const auto vol_steady0 = map_w.get_voxel_water_vol();
         for (int step = 0; step < 100; ++step) {
@@ -228,7 +241,8 @@ int main() {
                 for (int k = 0; k < 4; ++k) {
                     int32_t nx = x + dx[k], ny = y + dy[k];
                     size_t ni = static_cast<size_t>(ny) * 256 + nx;
-                    if (el[ni] > 0 && rv[ni] > 0 && sr[ni] == 0) {
+                    if (el[ni] > 0 && rv[ni] > 0 && sr[ni] == 0 &&
+                        map_w.get_voxel_ground_y(nx, ny) <= map_w.get_voxel_ground_y(x, y)) {
                         target_rx = nx;
                         target_ry = ny;
                         break;
@@ -238,12 +252,14 @@ int main() {
         }
         TEST_REQUIRE(target_rx >= 0);
         const size_t target_idx = static_cast<size_t>(target_ry) * 256 + target_rx;
+        const int32_t expected_rest = map_w.get_voxel_water_rest_vol()[target_idx];
+        TEST_REQUIRE(expected_rest >= (ONE * 3) / 4);
         map_w.remove_voxel_water(target_rx, target_ry);
         TEST_REQUIRE(map_w.get_voxel_water_level()[target_idx] == 0);
         for (int step = 0; step < 200; ++step) {
             map_w.tick_voxel_water(4096);
         }
-        TEST_REQUIRE(map_w.get_voxel_water_vol()[target_idx] == (ONE * 3) / 4);
+        TEST_REQUIRE(map_w.get_voxel_water_vol()[target_idx] == expected_rest);
         const auto vol_after_refill = map_w.get_voxel_water_vol();
         TEST_REQUIRE(!map_w.tick_voxel_water(4096));
         TEST_REQUIRE(map_w.get_voxel_water_vol() == vol_after_refill);
@@ -256,6 +272,125 @@ int main() {
         const auto vol_after_pulse = map_w.get_voxel_water_vol();
         TEST_REQUIRE(!map_w.tick_voxel_water(4096));
         TEST_REQUIRE(map_w.get_voxel_water_vol() == vol_after_pulse);
+
+        // Verify rivers reach the ocean (elevation <= 0 & hg < 0 at coastal termini) and check implicit lakes
+        int32_t ocean_mouths = 0;
+        const int64_t cs_f = 2 * ONE;
+        for (const auto& reach : map_w.get_parametric_rivers().reaches) {
+            if (reach.downstream_reach_id == 0 && reach.downstream_lake_id == 0 && !reach.waypoints.empty()) {
+                int32_t ex = std::clamp(static_cast<int32_t>(reach.waypoints.back().x / cs_f), 0, 255);
+                int32_t ey = std::clamp(static_cast<int32_t>(reach.waypoints.back().y / cs_f), 0, 255);
+                if (el[static_cast<size_t>(ey) * 256 + ex] <= 0) {
+                    ocean_mouths++;
+                }
+            }
+        }
+        std::cout << "  Hydro summary (256x256): reaches=" << map_w.get_parametric_rivers().reaches.size()
+                  << " ocean_mouths=" << ocean_mouths
+                  << " implicit_lakes=" << map_w.get_parametric_rivers().lakes.size() << std::endl;
+        TEST_REQUIRE(ocean_mouths > 0);
+
+        // Verify digging a riverbank canal dynamically diverts water into the dug trench
+        int32_t canal_x = -1, canal_y = -1, river_x = -1, river_y = -1;
+        for (int32_t y = 2; y < 254 && canal_x < 0; ++y) {
+            for (int32_t x = 2; x < 254 && canal_x < 0; ++x) {
+                size_t ri = static_cast<size_t>(y) * 256 + x;
+                if (el[ri] <= 0 || rv[ri] == 0 || map_w.get_voxel_water_vol()[ri] <= 0) continue;
+                const int32_t r_hg_cand = map_w.get_voxel_ground_y(x, y);
+                const int32_t dx[4] = {-1, 1, 0, 0};
+                const int32_t dy[4] = {0, 0, -1, 1};
+                for (int k = 0; k < 4; ++k) {
+                    int32_t nx = x + dx[k], ny = y + dy[k];
+                    size_t ni = static_cast<size_t>(ny) * 256 + nx;
+                    if (el[ni] > 0 && rv[ni] == 0 && map_w.get_lakes()[ni] == 0 && map_w.get_voxel_water_vol()[ni] == 0) {
+                        bool enclosed_cut = true;
+                        for (int m = 0; m < 4; ++m) {
+                            int32_t bx = nx + dx[m], by = ny + dy[m];
+                            if (bx == x && by == y) continue;
+                            if (map_w.get_voxel_ground_y(bx, by) <= r_hg_cand) {
+                                enclosed_cut = false;
+                                break;
+                            }
+                        }
+                        if (enclosed_cut) {
+                            river_x = x; river_y = y;
+                            canal_x = nx; canal_y = ny;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        TEST_REQUIRE(canal_x >= 0);
+        const size_t ri_idx = static_cast<size_t>(river_y) * 256 + river_x;
+        const size_t ci_idx = static_cast<size_t>(canal_y) * 256 + canal_x;
+        const int32_t r_hg = map_w.get_voxel_ground_y(river_x, river_y);
+        const int32_t c_hg = map_w.get_voxel_ground_y(canal_x, canal_y);
+        for (int32_t z = c_hg; z >= r_hg; --z) {
+            map_w.set_voxel(canal_x, canal_y, z, static_cast<uint8_t>(VoxelBlock::AIR));
+        }
+        for (int step = 0; step < 30; ++step) {
+            map_w.tick_voxel_water(4096);
+        }
+        TEST_REQUIRE(map_w.get_voxel_water_vol()[ci_idx] > 0);
+        (void)ri_idx;
+
+        // Verify damming across a river channel dynamically backs up water upstream
+        int32_t dam_x = -1, dam_y = -1;
+        size_t up_idx = 0;
+        const auto& ft_arr = map_w.get_flow_targets();
+        for (int32_t y = 2; y < 254 && dam_x < 0; ++y) {
+            for (int32_t x = 2; x < 254 && dam_x < 0; ++x) {
+                size_t ui = static_cast<size_t>(y) * 256 + x;
+                if (el[ui] <= 0 || rv[ui] != 1 || ui == ri_idx) continue;
+                int32_t ft = ft_arr[ui];
+                if (ft < 0 || static_cast<size_t>(ft) >= el.size()) continue;
+                if (el[ft] <= 0 || rv[ft] == 0 || static_cast<size_t>(ft) == ci_idx) continue;
+                const int32_t uhg = map_w.get_voxel_ground_y(x, y);
+                bool has_lower_or_eq_dry = false;
+                const int32_t dx[4] = {-1, 1, 0, 0};
+                const int32_t dy[4] = {0, 0, -1, 1};
+                for (int k = 0; k < 4; ++k) {
+                    int32_t nx = x + dx[k], ny = y + dy[k];
+                    size_t ni = static_cast<size_t>(ny) * 256 + nx;
+                    if (rv[ni] == 0 && map_w.get_voxel_ground_y(nx, ny) <= uhg) {
+                        has_lower_or_eq_dry = true;
+                        break;
+                    }
+                }
+                if (!has_lower_or_eq_dry) {
+                    dam_x = ft % 256;
+                    dam_y = ft / 256;
+                    up_idx = ui;
+                }
+            }
+        }
+        TEST_REQUIRE(dam_x >= 0);
+        const int32_t ux = static_cast<int32_t>(up_idx % 256);
+        const int32_t uy = static_cast<int32_t>(up_idx / 256);
+        const int32_t uhg = map_w.get_voxel_ground_y(ux, uy);
+        const int32_t up_rest_before = map_w.get_voxel_water_rest_vol()[up_idx];
+        auto place_dam_col = [&](int32_t bx, int32_t by) {
+            const int32_t bhg = map_w.get_voxel_ground_y(bx, by);
+            for (int32_t z = bhg + 1; z <= uhg + 4; ++z) {
+                map_w.set_voxel(bx, by, z, static_cast<uint8_t>(VoxelBlock::ROCK));
+            }
+        };
+        place_dam_col(dam_x, dam_y);
+        // Also seal any lateral wet neighbors <= uhg so water cannot bypass a 1-block dam
+        const int32_t dx4[4] = {-1, 1, 0, 0};
+        const int32_t dy4[4] = {0, 0, -1, 1};
+        for (int k = 0; k < 4; ++k) {
+            int32_t nx = ux + dx4[k], ny = uy + dy4[k];
+            size_t ni = static_cast<size_t>(ny) * 256 + nx;
+            if ((rv[ni] > 0 || map_w.get_lakes()[ni] > 0) && map_w.get_voxel_ground_y(nx, ny) <= uhg) {
+                place_dam_col(nx, ny);
+            }
+        }
+        for (int step = 0; step < 20; ++step) {
+            map_w.tick_voxel_water(4096);
+        }
+        TEST_REQUIRE(map_w.get_voxel_water_vol()[up_idx] > up_rest_before);
     }
 
     std::cout << "[PASS] test_voxel_water passed!" << std::endl;

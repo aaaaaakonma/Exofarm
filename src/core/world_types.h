@@ -24,7 +24,26 @@ enum class VoxelBlock : uint8_t {
     ORE      = 9,
     BEDROCK  = 10,
     WOOD     = 11,
+    RAMP_NX  = 12,
+    RAMP_PX  = 13,
+    RAMP_NZ  = 14,
+    RAMP_PZ  = 15,
 };
+
+// Returns 0 for full/flat blocks, or cardinal high-edge direction: 1=-X, 2=+X, 3=-Z, 4=+Z.
+inline uint8_t voxel_ramp_dir(uint8_t btype) {
+    switch (static_cast<VoxelBlock>(btype)) {
+        case VoxelBlock::RAMP_NX: return 1;
+        case VoxelBlock::RAMP_PX: return 2;
+        case VoxelBlock::RAMP_NZ: return 3;
+        case VoxelBlock::RAMP_PZ: return 4;
+        default: return 0;
+    }
+}
+
+inline bool is_voxel_ramp(uint8_t btype) {
+    return voxel_ramp_dir(btype) != 0;
+}
 
 inline uint64_t pack_voxel_key(int32_t gx, int32_t gy, int32_t gz) {
     const uint64_t ux = static_cast<uint64_t>(gx & 0xFFFFF);
@@ -40,16 +59,29 @@ inline void unpack_voxel_key(uint64_t key, int32_t& gx, int32_t& gy, int32_t& gz
 }
 
 static constexpr uint64_t ITEM_VOXEL_BASE = 1000ULL;
+static constexpr uint64_t ITEM_WOOD       = 2001ULL;
+static constexpr uint64_t ITEM_CROP_BASE  = 2100ULL;
 
 inline uint64_t voxel_to_item_id(VoxelBlock b) {
     return (b == VoxelBlock::AIR) ? 0ULL : (ITEM_VOXEL_BASE + static_cast<uint64_t>(b));
 }
 
 inline VoxelBlock item_id_to_voxel(uint64_t item_id) {
-    if (item_id > ITEM_VOXEL_BASE && item_id <= ITEM_VOXEL_BASE + static_cast<uint64_t>(VoxelBlock::WOOD)) {
+    if (item_id > ITEM_VOXEL_BASE && item_id <= ITEM_VOXEL_BASE + static_cast<uint64_t>(VoxelBlock::RAMP_PZ)) {
         return static_cast<VoxelBlock>(item_id - ITEM_VOXEL_BASE);
     }
     return VoxelBlock::AIR;
+}
+
+inline uint64_t crop_to_item_id(uint8_t crop_type) {
+    return (crop_type >= 1 && crop_type <= 5) ? (ITEM_CROP_BASE + static_cast<uint64_t>(crop_type)) : 0ULL;
+}
+
+inline uint8_t item_id_to_crop(uint64_t item_id) {
+    if (item_id > ITEM_CROP_BASE && item_id <= ITEM_CROP_BASE + 5ULL) {
+        return static_cast<uint8_t>(item_id - ITEM_CROP_BASE);
+    }
+    return 0;
 }
 
 struct GenHitSet {

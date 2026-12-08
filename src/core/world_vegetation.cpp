@@ -14,6 +14,9 @@ void SimWorld::generate_vegetation(uint64_t seed, int32_t w, int32_t h, int64_t 
     _chunk_trees.assign(total_chunks, {});
     _terrain_trees.clear();
     _terrain_trees.reserve(4096);
+    _chunk_props.assign(total_chunks, {});
+    _terrain_props.clear();
+    _terrain_props.reserve(4096);
 
     for (int32_t cy = 0; cy < chunk_h; ++cy) {
         for (int32_t cx = 0; cx < chunk_w; ++cx) {
@@ -190,6 +193,116 @@ void SimWorld::generate_vegetation(uint64_t seed, int32_t w, int32_t h, int64_t 
             }
         }
     }
+
+    // --- Deterministic Rocks & Bushes Pass ---
+    for (int32_t cy = 0; cy < chunk_h; ++cy) {
+        for (int32_t cx = 0; cx < chunk_w; ++cx) {
+            uint64_t prop_seed = seed ^ (static_cast<uint64_t>(cx) * 83492791ULL)
+                                      ^ (static_cast<uint64_t>(cy) * 2971215073ULL)
+                                      ^ 0x50524F5053ULL;
+            SplitMix64 rng(prop_seed);
+            size_t c_idx = static_cast<size_t>(cy) * chunk_w + cx;
+            const auto& c_trees = _chunk_trees[c_idx];
+
+            for (int32_t sy = 0; sy < 4; ++sy) {
+                for (int32_t sx = 0; sx < 4; ++sx) {
+                    int32_t jx = static_cast<int32_t>(rng.next() % 4);
+                    int32_t jy = static_cast<int32_t>(rng.next() % 4);
+                    int32_t tx = cx * CHUNK_SIZE + sx * 4 + jx;
+                    int32_t ty = cy * CHUNK_SIZE + sy * 4 + jy;
+
+                    if (tx >= w || ty >= h) continue;
+                    size_t idx = static_cast<size_t>(ty) * w + tx;
+
+                    int64_t el = _elevation[idx];
+                    if (el <= 0) continue;
+                    if (!_rivers.empty() && _rivers[idx] != 0) continue;
+                    if (!_lakes.empty() && _lakes[idx] != 0) continue;
+
+                    int64_t el_e = (tx + 1 < w) ? _elevation[idx + 1] : el;
+                    int64_t el_w = (tx > 0) ? _elevation[idx - 1] : el;
+                    int64_t el_s = (ty + 1 < h) ? _elevation[idx + w] : el;
+                    int64_t el_n = (ty > 0) ? _elevation[idx - w] : el;
+                    int64_t slope_x = (el_e - el_w) / 2;
+                    int64_t slope_z = (el_s - el_n) / 2;
+                    int64_t slope_sq = mul_fixed(slope_x, slope_x) + mul_fixed(slope_z, slope_z);
+                    if (slope_sq > (3LL * ONE * ONE)) continue;
+
+                    int32_t s_dx = tx - _starter_spawn_x;
+                    int32_t s_dy = ty - _starter_spawn_y;
+                    if (s_dx * s_dx + s_dy * s_dy < 36) continue;
+
+                    uint8_t b = (!_biome.empty()) ? _biome[idx] : 0;
+                    int bush_pct = 20;
+                    int rock_pct = 18;
+                    switch (b) {
+                        case 1: bush_pct = 14; rock_pct = 26; break; // Tundra
+                        case 2: bush_pct = 8;  rock_pct = 30; break; // Desert
+                        case 3: bush_pct = 30; rock_pct = 20; break; // Grassland
+                        case 4: bush_pct = 36; rock_pct = 18; break; // Forest
+                        case 5: bush_pct = 40; rock_pct = 12; break; // Rainforest
+                        case 6: bush_pct = 28; rock_pct = 15; break; // Swamp
+                        case 7: bush_pct = (el > 38LL * ONE) ? 4 : 12; rock_pct = 45; break; // Mountain
+                        default: break;
+                    }
+
+                    uint64_t roll = rng.next() % 100;
+                    uint8_t ptype = 0;
+                    if (roll < static_cast<uint64_t>(bush_pct)) {
+                        ptype = static_cast<uint8_t>(TerrainPropType::BUSH);
+                    } else if (roll < static_cast<uint64_t>(bush_pct + rock_pct)) {
+                        ptype = static_cast<uint8_t>(TerrainPropType::ROCK);
+                    } else {
+                        continue;
+                    }
+
+                    int64_t j_off_x = (static_cast<int64_t>(rng.next() % 32768) - 16384) * (cell_size_fixed / ONE);
+                    int64_t j_off_z = (static_cast<int64_t>(rng.next() % 32768) - 16384) * (cell_size_fixed / ONE);
+                    int64_t wx = static_cast<int64_t>(tx) * cell_size_fixed + (cell_size_fixed / 2) + (j_off_x / 65536);
+                    int64_t wz = static_cast<int64_t>(ty) * cell_size_fixed + (cell_size_fixed / 2) + (j_off_z / 65536);
+
+                    // Skip if too close to any tree in this chunk
+                    bool near_tree = false;
+                    for (uint32_t tid : c_trees) {
+                        const auto& t = _terrain_trees[tid];
+                        int64_t dx = t.x - wx;
+                        int64_t dz = t.z - wz;
+                        if (mul_fixed(dx, dx) + mul_fixed(dz, dz) < (5LL * ONE)) {
+                            near_tree = true;
+                            break;
+                        }
+                    }
+                    if (near_tree) continue;
+
+                    Vec3Fixed norm(-slope_x, ONE, -slope_z);
+                    norm = norm.normalized();
+
+                    TerrainProp prop;
+                    prop.id = static_cast<uint32_t>(_terrain_props.size() + 1);
+                    prop.chunk_x = cx;
+                    prop.chunk_y = cy;
+                    prop.x = wx;
+                    prop.z = wz;
+                    prop.elevation = el;
+                    prop.normal_x = norm.x;
+                    prop.normal_y = norm.y;
+                    prop.normal_z = norm.z;
+                    prop.prop_type = ptype;
+                    prop.variant = static_cast<uint8_t>(rng.next() % 3);
+                    prop.scale = (75LL * ONE) / 100 + ((rng.next() % 60) * ONE) / 100; // [0.75..1.35]
+                    prop.yaw = static_cast<int64_t>(rng.next() % 628) * ONE / 100;
+                    prop.seed = rng.next();
+                    prop.flags = 1;
+                    prop.health = (ptype == static_cast<uint8_t>(TerrainPropType::ROCK)) ? 60 : 40;
+                    prop.max_health = prop.health;
+
+                    uint32_t pidx = static_cast<uint32_t>(_terrain_props.size());
+                    _terrain_props.push_back(prop);
+                    _chunk_props[c_idx].push_back(pidx);
+                }
+            }
+        }
+    }
 }
 
 const std::vector<uint32_t>& SimWorld::get_trees_in_chunk(int32_t cx, int32_t cy) const {
@@ -201,6 +314,73 @@ const std::vector<uint32_t>& SimWorld::get_trees_in_chunk(int32_t cx, int32_t cy
     size_t idx = static_cast<size_t>(cy) * chunk_w + cx;
     if (idx >= _chunk_trees.size()) return _empty_chunk_trees;
     return _chunk_trees[idx];
+}
+
+const std::vector<uint32_t>& SimWorld::get_props_in_chunk(int32_t cx, int32_t cy) const {
+    int32_t chunk_w = (_map_width + CHUNK_SIZE - 1) / CHUNK_SIZE;
+    int32_t chunk_h = (_map_height + CHUNK_SIZE - 1) / CHUNK_SIZE;
+    if (cx < 0 || cx >= chunk_w || cy < 0 || cy >= chunk_h || _chunk_props.empty()) {
+        return _empty_chunk_trees;
+    }
+    size_t idx = static_cast<size_t>(cy) * chunk_w + cx;
+    if (idx >= _chunk_props.size()) return _empty_chunk_trees;
+    return _chunk_props[idx];
+}
+
+bool SimWorld::harvest_prop(int64_t world_x, int64_t world_z, int32_t damage, int64_t max_reach) {
+    int32_t dmg = (damage >= 65536) ? (damage / 65536) : damage;
+    if (dmg <= 0) dmg = 25;
+
+    int64_t reach = (max_reach > 0) ? max_reach : ((_cell_size_fixed > 0) ? _cell_size_fixed * 2 : 128LL * ONE);
+    int64_t reach_sq = mul_fixed(reach, reach);
+
+    int64_t min_dist_sq = INT64_MAX;
+    int32_t best_idx = -1;
+
+    for (size_t i = 0; i < _terrain_props.size(); ++i) {
+        const auto& p = _terrain_props[i];
+        if (!p.is_alive()) continue;
+        int64_t dx = p.x - world_x;
+        int64_t dz = p.z - world_z;
+        if (std::abs(dx) > reach || std::abs(dz) > reach) continue;
+        int64_t dist_sq = mul_fixed(dx, dx) + mul_fixed(dz, dz);
+        if (dist_sq <= reach_sq && dist_sq < min_dist_sq) {
+            min_dist_sq = dist_sq;
+            best_idx = static_cast<int32_t>(i);
+        }
+    }
+
+    if (best_idx < 0) return false;
+
+    TerrainProp& prop = _terrain_props[best_idx];
+    prop.health -= dmg;
+
+    if (prop.health <= 0) {
+        prop.health = 0;
+        prop.flags = 2; // Harvested
+
+        int32_t chunk_w = get_chunk_grid_w();
+        int32_t chunk_h = get_chunk_grid_h();
+        if (prop.chunk_x >= 0 && prop.chunk_x < chunk_w && prop.chunk_y >= 0 && prop.chunk_y < chunk_h) {
+            size_t c_idx = static_cast<size_t>(prop.chunk_y) * chunk_w + prop.chunk_x;
+            if (c_idx < _chunk_props.size()) {
+                auto& cprops = _chunk_props[c_idx];
+                auto it = std::find(cprops.begin(), cprops.end(), static_cast<uint32_t>(best_idx));
+                if (it != cprops.end()) {
+                    cprops.erase(it);
+                }
+            }
+        }
+
+        const uint64_t drop_item = (prop.prop_type == static_cast<uint8_t>(TerrainPropType::ROCK))
+            ? voxel_to_item_id(VoxelBlock::ROCK)
+            : ITEM_WOOD;
+        EntityID drop_id = spawn_entity(EntityType::ITEM, prop.x, prop.z, 16 * ONE, 1, 0);
+        equip_item(drop_id, 0, drop_item);
+        _last_dropped_item = drop_id;
+    }
+
+    return true;
 }
 
 void SimWorld::fast_forward_chunk_trees(int32_t cx, int32_t cy, uint32_t target_tick) {
@@ -281,7 +461,7 @@ bool SimWorld::chop_tree(int64_t world_x, int64_t world_z, int32_t damage, int64
         ItemData wood_item = ItemData::generate(wood_seed);
 
         EntityID drop_id = spawn_entity(EntityType::ITEM, tree.x, tree.z, 16 * ONE, 1, 0);
-        equip_item(drop_id, 0, wood_seed);
+        equip_item(drop_id, 0, ITEM_WOOD);
         _last_dropped_item = drop_id;
         _last_generated_item = wood_item;
     }

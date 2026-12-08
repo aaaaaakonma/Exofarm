@@ -16,6 +16,7 @@ signal back_requested
 
 @onready var res_option: OptionButton = $RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow/ResolutionOption
 @onready var quality_option: OptionButton = $RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow/QualityOption
+@onready var render_dist_option: OptionButton = $RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/RenderDistanceRow/RenderDistanceOption
 @onready var fullscreen_toggle: BaseButton = $RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow/FullscreenToggle
 @onready var vsync_toggle: BaseButton = $RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow/VsyncToggle
 
@@ -88,6 +89,10 @@ func _populate_options() -> void:
 	for q in SettingsManager.QUALITY_LABELS:
 		quality_option.add_item(q)
 
+	render_dist_option.clear()
+	for rd in SettingsManager.RENDER_DISTANCE_LABELS:
+		render_dist_option.add_item(rd)
+
 	autosave_option.clear()
 	autosave_option.add_item("Off")
 	autosave_option.add_item("Every 5 Minutes")
@@ -113,6 +118,7 @@ func _load_from_session() -> void:
 
 	res_option.select(clampi(int(_draft.get("resolution_index", 2)), 0, res_option.item_count - 1))
 	quality_option.select(clampi(int(_draft.get("graphics_quality", 2)), 0, quality_option.item_count - 1))
+	render_dist_option.select(clampi(int(_draft.get("render_distance", 1)), 0, render_dist_option.item_count - 1))
 	fullscreen_toggle.button_pressed = bool(_draft.get("fullscreen", true))
 	vsync_toggle.button_pressed = bool(_draft.get("vsync", true))
 
@@ -135,6 +141,7 @@ func _collect_draft() -> Dictionary:
 	return {
 		"resolution_index": maxi(0, res_option.selected),
 		"graphics_quality": maxi(0, quality_option.selected),
+		"render_distance": maxi(0, render_dist_option.selected),
 		"fullscreen": fullscreen_toggle.button_pressed,
 		"vsync": vsync_toggle.button_pressed,
 		"master_volume": clampf(master_slider.value / 100.0, 0.0, 1.0),

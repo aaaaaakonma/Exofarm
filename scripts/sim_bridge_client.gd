@@ -32,6 +32,8 @@ enum StructureType {
 	FARMHOUSE = 11,
 	FENCE = 12,
 	CHEST = 13,
+	WATER_CISTERN = 14,
+	WIND_TURBINE = 15,
 }
 
 enum BotType {
@@ -54,6 +56,25 @@ enum WeatherState {
 	ACID_RAIN = 2,
 	STORM = 3,
 	FLOOD = 4,
+}
+
+enum VoxelBlock {
+	AIR = 0,
+	SEABED = 1,
+	SAND = 2,
+	GRASS = 3,
+	FOREST = 4,
+	DIRT = 5,
+	ROCK = 6,
+	SNOW = 7,
+	RIVERBED = 8,
+	ORE = 9,
+	BEDROCK = 10,
+	WOOD = 11,
+	RAMP_NX = 12,
+	RAMP_PX = 13,
+	RAMP_NZ = 14,
+	RAMP_PZ = 15,
 }
 
 var raw: SimBridge
@@ -622,6 +643,14 @@ func build_voxel_terrain_array_mesh(cell_size: float, elevation_scale: float, vo
 	return raw.build_voxel_terrain_array_mesh(cell_size, elevation_scale, voxel_height, chunk_size)
 
 
+func build_voxel_terrain_chunk_mesh(cx: int, cy: int, cell_size: float, elevation_scale: float, voxel_height: float = 1.0, chunk_size: int = 64) -> ArrayMesh:
+	return raw.build_voxel_terrain_chunk_mesh(cx, cy, cell_size, elevation_scale, voxel_height, chunk_size)
+
+
+func advance_to_dawn() -> void:
+	raw.advance_to_dawn()
+
+
 func get_voxel(gx: int, gy: int, gz: int) -> int:
 	return raw.get_voxel(gx, gy, gz)
 
@@ -750,6 +779,12 @@ func get_all_trees() -> Array[Dictionary]:
 
 func get_tree_render_data(cx: int = -1, cy: int = -1) -> PackedFloat32Array:
 	return raw.get_tree_render_data(cx, cy)
+
+func harvest_prop(world_pos: Vector2, damage: int = 25, max_reach: float = 0.0) -> bool:
+	return raw.harvest_prop(world_pos, damage, max_reach)
+
+func get_prop_render_data(cx: int, cy: int) -> PackedFloat32Array:
+	return raw.get_prop_render_data(cx, cy)
 
 
 func fast_forward_chunk_trees(cx: int, cy: int, target_tick: int) -> void:

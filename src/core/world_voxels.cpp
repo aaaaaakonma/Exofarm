@@ -50,12 +50,12 @@ inline void mark_terrain_chunk_flag(
 int32_t SimWorld::get_voxel_ground_y(int32_t gx, int32_t gy) const {
     if (gx < 0 || gx >= _map_width || gy < 0 || gy >= _map_height) return 0;
     const size_t idx = static_cast<size_t>(gy) * _map_width + gx;
-    if (idx < _voxel_water_ground_y.size()) {
-        return _voxel_water_ground_y[idx];
-    }
     if (idx < _elevation.size()) {
         const int64_t half_vh_fixed = std::max<int64_t>(1, _voxel_height_fixed >> 1);
         return quantize_half_voxel_v(_elevation[idx], _voxel_elev_scale_fixed, half_vh_fixed);
+    }
+    if (idx < _voxel_water_ground_y.size()) {
+        return _voxel_water_ground_y[idx];
     }
     return 0;
 }
@@ -130,20 +130,90 @@ void SimWorld::set_voxel(int32_t gx, int32_t gy, int32_t gz, uint8_t block_type)
     mark_terrain_chunk_flag(_voxel_chunk_has_overrides, gx, gy, _map_width, _map_height, VOXEL_WATER_CHUNK_SIZE, false);
     mark_terrain_chunk_flag(_voxel_terrain_dirty_chunks, gx, gy, _map_width, _map_height, VOXEL_WATER_CHUNK_SIZE, true);
 
-    // If digging air, wake adjacent voxel water cells so water can flood into tunnels/caves
-    if (block_type == static_cast<uint8_t>(VoxelBlock::AIR) && !_voxel_water_queued.empty()) {
-        const size_t i = static_cast<size_t>(gy) * _map_width + gx;
+    const size_t total = static_cast<size_t>(_map_width) * static_cast<size_t>(_map_height);
+    const size_t i = static_cast<size_t>(gy) * _map_width + gx;
+    const uint8_t air = static_cast<uint8_t>(VoxelBlock::AIR);
+
+    // Keep effective water ground height in sync when digging canals or building dams/blocks
+    if (_voxel_water_ground_y.size() == total) {
+        const int32_t old_hg = _voxel_water_ground_y[i];
+        if (block_type == air && gz == old_hg) {
+            int32_t floor_z = gz - 1;
+            while (floor_z > VOXEL_MIN_Z && get_voxel(gx, gy, floor_z) == air) {
+                floor_z--;
+            }
+            _voxel_water_ground_y[i] = floor_z;
+        } else if (block_type != air && gz == old_hg + 1) {
+            int32_t top_z = gz;
+            while (top_z + 1 < 32000 && get_voxel(gx, gy, top_z + 1) != air) {
+                top_z++;
+            }
+            _voxel_water_ground_y[i] = top_z;
+
+            // Displace water occupied by the placed solid block into an adjacent open cell
+            if (_voxel_water_vol.size() == total && _voxel_water_vol[i] > 0) {
+                const int64_t disp_cap = static_cast<int64_t>(top_z - old_hg) * ONE;
+                const int32_t disp = static_cast<int32_t>(std::min<int64_t>(_voxel_water_vol[i], disp_cap));
+                _voxel_water_vol[i] -= disp;
+                if (_voxel_water_vol[i] <= 0) {
+                    _voxel_water_vol[i] = 0;
+                    if (i < _voxel_water_level.size()) _voxel_water_level[i] = 0;
+                    if (i < _voxel_water_y.size()) _voxel_water_y[i] = 0;
+                } else if (i < _voxel_water_level.size() && i < _voxel_water_y.size()) {
+                    const int64_t top_fixed = (static_cast<int64_t>(top_z) << 16) + _voxel_water_vol[i];
+                    int32_t wy = static_cast<int32_t>((top_fixed + (ONE >> 1)) >> 16);
+                    if (wy <= top_z) wy = top_z + 1;
+                    _voxel_water_y[i] = wy;
+                    _voxel_water_level[i] = static_cast<uint8_t>(std::clamp<int32_t>(
+                        static_cast<int32_t>((static_cast<int64_t>(_voxel_water_vol[i]) * 8 + (ONE >> 1)) / ONE), 1, 8));
+                }
+                if (!_voxel_water_dirty_chunks.empty()) {
+                    mark_terrain_chunk_flag(_voxel_water_dirty_chunks, gx, gy, _map_width, _map_height, VOXEL_WATER_CHUNK_SIZE, true);
+                }
+                const int32_t dx[4] = {-1, 1, 0, 0};
+                const int32_t dy[4] = {0, 0, -1, 1};
+                for (int k = 0; k < 4; ++k) {
+                    const int32_t nx = gx + dx[k], ny = gy + dy[k];
+                    if (nx < 0 || nx >= _map_width || ny < 0 || ny >= _map_height) continue;
+                    const size_t ni = static_cast<size_t>(ny) * _map_width + nx;
+                    if (_voxel_water_ground_y[ni] <= old_hg && (_elevation.empty() || _elevation[ni] > 0)) {
+                        _voxel_water_vol[ni] += disp;
+                        if (ni < _voxel_water_level.size() && ni < _voxel_water_y.size()) {
+                            const int32_t nhg = _voxel_water_ground_y[ni];
+                            const int64_t top_fixed = (static_cast<int64_t>(nhg) << 16) + _voxel_water_vol[ni];
+                            int32_t wy = static_cast<int32_t>((top_fixed + (ONE >> 1)) >> 16);
+                            if (wy <= nhg) wy = nhg + 1;
+                            _voxel_water_y[ni] = wy;
+                            _voxel_water_level[ni] = static_cast<uint8_t>(std::clamp<int32_t>(
+                                static_cast<int32_t>((static_cast<int64_t>(_voxel_water_vol[ni]) * 8 + (ONE >> 1)) / ONE), 1, 8));
+                        }
+                        if (!_voxel_water_dirty_chunks.empty()) {
+                            mark_terrain_chunk_flag(_voxel_water_dirty_chunks, nx, ny, _map_width, _map_height, VOXEL_WATER_CHUNK_SIZE, true);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // Wake 8-neighborhood voxel water cells (rivers can step diagonally via _flow_targets)
+    if (!_voxel_water_queued.empty()) {
         auto wake = [&](size_t idx) {
             if (idx < _voxel_water_queued.size() && !_voxel_water_queued[idx]) {
                 _voxel_water_queued[idx] = 1;
                 _voxel_water_active.push_back(idx);
             }
         };
-        wake(i);
-        if (gx > 0) wake(i - 1);
-        if (gx + 1 < _map_width) wake(i + 1);
-        if (gy > 0) wake(i - _map_width);
-        if (gy + 1 < _map_height) wake(i + _map_width);
+        for (int32_t dy = -1; dy <= 1; ++dy) {
+            for (int32_t dx = -1; dx <= 1; ++dx) {
+                const int32_t nx = gx + dx;
+                const int32_t ny = gy + dy;
+                if (nx >= 0 && nx < _map_width && ny >= 0 && ny < _map_height) {
+                    wake(static_cast<size_t>(ny) * _map_width + nx);
+                }
+            }
+        }
     }
 }
 

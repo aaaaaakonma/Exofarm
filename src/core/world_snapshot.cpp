@@ -47,6 +47,7 @@ BisectSnapshot SimWorld::snapshot() const {
     snap.voxel_water_y = _voxel_water_y;
     snap.voxel_water_source = _voxel_water_source;
     snap.voxel_water_vol = _voxel_water_vol;
+    snap.voxel_water_rest_vol = _voxel_water_rest_vol;
     snap.voxel_water_ground_y = _voxel_water_ground_y;
     snap.voxel_water_queued = _voxel_water_queued;
     snap.voxel_water_active.assign(_voxel_water_active.begin(), _voxel_water_active.end());
@@ -98,6 +99,7 @@ BisectSnapshot SimWorld::snapshot() const {
     std::sort(snap.pump_extractions.begin(), snap.pump_extractions.end(),
               [](const auto& a, const auto& b) { return a.first < b.first; });
     snap.terrain_trees = _terrain_trees;
+    snap.terrain_props = _terrain_props;
     snap.time_of_day = _time_of_day;
     snap.power_grid_id = _power_grid_id;
     snap.power_generated = _power_generated;
@@ -111,6 +113,8 @@ BisectSnapshot SimWorld::snapshot() const {
     snap.total_power_capacity = _total_power_capacity;
     snap.solar_power_gen = _solar_power_gen;
     snap.hydro_power_gen = _hydro_power_gen;
+    snap.wind_power_gen = _wind_power_gen;
+    snap.water_stored = _water_stored;
 
     return snap;
 }
@@ -144,6 +148,7 @@ void SimWorld::restore(const BisectSnapshot &snap) {
     _voxel_water_y = snap.voxel_water_y;
     _voxel_water_source = snap.voxel_water_source;
     _voxel_water_vol = snap.voxel_water_vol;
+    _voxel_water_rest_vol = snap.voxel_water_rest_vol;
     _voxel_water_ground_y = snap.voxel_water_ground_y;
     _voxel_water_queued = snap.voxel_water_queued;
     _voxel_water_active.assign(snap.voxel_water_active.begin(), snap.voxel_water_active.end());
@@ -205,6 +210,7 @@ void SimWorld::restore(const BisectSnapshot &snap) {
     }
 
     _terrain_trees = snap.terrain_trees;
+    _terrain_props = snap.terrain_props;
     _time_of_day = snap.time_of_day;
     _power_grid_id = snap.power_grid_id;
     _power_generated = snap.power_generated;
@@ -218,6 +224,8 @@ void SimWorld::restore(const BisectSnapshot &snap) {
     _total_power_capacity = snap.total_power_capacity;
     _solar_power_gen = snap.solar_power_gen;
     _hydro_power_gen = snap.hydro_power_gen;
+    _wind_power_gen = snap.wind_power_gen;
+    _water_stored = snap.water_stored;
     int32_t chunk_w = (_map_width + CHUNK_SIZE - 1) / CHUNK_SIZE;
     int32_t chunk_h = (_map_height + CHUNK_SIZE - 1) / CHUNK_SIZE;
     _chunk_trees.assign((size_t)chunk_w * chunk_h, {});
@@ -226,6 +234,15 @@ void SimWorld::restore(const BisectSnapshot &snap) {
         if (t.is_alive()) {
             if (t.chunk_x >= 0 && t.chunk_x < chunk_w && t.chunk_y >= 0 && t.chunk_y < chunk_h) {
                 _chunk_trees[t.chunk_y * chunk_w + t.chunk_x].push_back(static_cast<uint32_t>(i));
+            }
+        }
+    }
+    _chunk_props.assign((size_t)chunk_w * chunk_h, {});
+    for (size_t i = 0; i < _terrain_props.size(); ++i) {
+        const auto& p = _terrain_props[i];
+        if (p.is_alive()) {
+            if (p.chunk_x >= 0 && p.chunk_x < chunk_w && p.chunk_y >= 0 && p.chunk_y < chunk_h) {
+                _chunk_props[p.chunk_y * chunk_w + p.chunk_x].push_back(static_cast<uint32_t>(i));
             }
         }
     }
@@ -308,6 +325,7 @@ uint64_t SimWorld::get_state_hash() const {
     hash_vec(_voxel_water_y);
     hash_vec(_voxel_water_source);
     hash_vec(_voxel_water_vol);
+    hash_vec(_voxel_water_rest_vol);
     hash_vec(_voxel_water_ground_y);
     hash_vec(_voxel_water_queued);
     for (size_t idx : _voxel_water_active) {
@@ -417,6 +435,11 @@ uint64_t SimWorld::get_state_hash() const {
         hash_combine(&t.id, sizeof(t.id));
         hash_combine(&t.flags, sizeof(t.flags));
         hash_combine(&t.health, sizeof(t.health));
+    }
+    for (const auto& p : _terrain_props) {
+        hash_combine(&p.id, sizeof(p.id));
+        hash_combine(&p.flags, sizeof(p.flags));
+        hash_combine(&p.health, sizeof(p.health));
     }
 
     const auto& p_map = _hydraulic_graph.get_pump_extractions();
@@ -593,6 +616,10 @@ std::vector<uint8_t> SimWorld::serialize_snapshot(const BisectSnapshot &snap) {
     buffer.insert(buffer.end(), reinterpret_cast<const uint8_t*>(&snap.player_inventory), reinterpret_cast<const uint8_t*>(&snap.player_inventory) + sizeof(Inventory));
     buffer.insert(buffer.end(), reinterpret_cast<const uint8_t*>(&snap.voxel_elev_scale_fixed), reinterpret_cast<const uint8_t*>(&snap.voxel_elev_scale_fixed) + sizeof(int64_t));
     buffer.insert(buffer.end(), reinterpret_cast<const uint8_t*>(&snap.voxel_height_fixed), reinterpret_cast<const uint8_t*>(&snap.voxel_height_fixed) + sizeof(int64_t));
+    write_vec(snap.voxel_water_rest_vol);
+    write_vec(snap.water_stored);
+    buffer.insert(buffer.end(), reinterpret_cast<const uint8_t*>(&snap.wind_power_gen), reinterpret_cast<const uint8_t*>(&snap.wind_power_gen) + sizeof(int64_t));
+    write_vec(snap.terrain_props);
 
     return buffer;
 }
@@ -787,6 +814,16 @@ const uint8_t* SimWorld::deserialize_snapshot(BisectSnapshot &snap, const uint8_
         if (!read_pod(snap.player_inventory)) return nullptr;
         if (!read_pod(snap.voxel_elev_scale_fixed)) return nullptr;
         if (!read_pod(snap.voxel_height_fixed)) return nullptr;
+        if (ptr < end_ptr) {
+            if (!read_vec(snap.voxel_water_rest_vol)) return nullptr;
+        }
+        if (ptr < end_ptr) {
+            if (!read_vec(snap.water_stored)) return nullptr;
+            if (!read_pod(snap.wind_power_gen)) return nullptr;
+        }
+        if (ptr < end_ptr) {
+            if (!read_vec(snap.terrain_props)) return nullptr;
+        }
     }
 
     return ptr;

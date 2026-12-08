@@ -220,11 +220,51 @@ void test_new_crops_and_homestead_structures() {
     std::cout << "  [PASS] Carrot, Potato, Farmhouse, Fence & Chest verified." << std::endl;
 }
 
+void test_wind_cistern_and_canal_coupling() {
+    std::cout << "[Test 5] Wind Turbine, Water Cistern buffer & voxel canal coupling..." << std::endl;
+    SimWorld world;
+    world.set_seed(77);
+    world.set_map_dimensions(16, 16, 2 * ONE);
+    std::vector<int32_t> elev(256, 25 * ONE);
+    std::vector<uint8_t> surf(256, (uint8_t)Generation::SurfaceType::DRY_SOIL);
+    world.set_elevation(elev);
+    world.set_surface_type(surf);
+    world.set_time_of_day(0); // Midnight (Solar = 0W)
+
+    // Wind Turbine works at midnight and boosts with elevation (>10m -> +15W)
+    assert(world.try_place_structure(4, 4, (uint8_t)StructureType::WIND_TURBINE));
+    world.tick(make_idle_frame(world.current_tick()));
+    assert(world.get_wind_power_gen() >= 25 * ONE);
+    assert(world.get_tile_powered()[4 * 16 + 4] == 100);
+
+    // Water Cistern charges from Well, then sustains Channel after Well is removed
+    assert(world.try_place_structure(8, 8, (uint8_t)StructureType::WELL));
+    assert(world.try_place_structure(9, 8, (uint8_t)StructureType::WATER_CISTERN));
+    assert(world.try_place_structure(10, 8, (uint8_t)StructureType::CHANNEL));
+    for (int i = 0; i < 10; ++i) {
+        world.tick(make_idle_frame(world.current_tick()));
+    }
+    assert(world.get_water_stored()[8 * 16 + 9] > 0);
+    world.remove_structure(8, 8);
+    world.tick(make_idle_frame(world.current_tick()));
+    assert(world.get_water_pressure()[8 * 16 + 9] > 0);
+    assert(world.get_water_pressure()[8 * 16 + 10] > 0);
+
+    // Voxel canal water feeds adjacent Channel passively
+    world.place_voxel_water(2, 12, true);
+    assert(world.try_place_structure(3, 12, (uint8_t)StructureType::CHANNEL));
+    world.tick(make_idle_frame(world.current_tick()));
+    assert(world.get_water_pressure()[12 * 16 + 3] > 0);
+
+    std::cout << "  [PASS] Wind Turbine, Water Cistern & voxel canal coupling verified." << std::endl;
+}
+
 int main() {
     test_farming_pipeline();
     test_solar_hydro_and_sprinklers();
     test_hydro_turbine_hydraulic_q_coupling();
     test_new_crops_and_homestead_structures();
+    test_wind_cistern_and_canal_coupling();
     std::cout << "\n[SUCCESS] All Gameplay & Power Tests Passed!" << std::endl;
     return 0;
 }

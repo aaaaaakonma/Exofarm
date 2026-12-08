@@ -19,6 +19,7 @@ config.log
 *.exe
 *.a
 bin/
+build/
 
 # Python artifacts
 __pycache__/

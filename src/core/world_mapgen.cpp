@@ -38,6 +38,8 @@ void SimWorld::generate_player_map(uint64_t seed, int64_t width, int64_t height,
             staged_cfg.aridity_k = _aridity_k;
             staged_cfg.river_min_area = _river_min_area;
             staged_cfg.apply_stream_power = true;
+            staged_cfg.stream_power_epochs = 5;
+            staged_cfg.stream_power_K = 2949LL; // ~0.045 * ONE for stronger valley incision without post-carve trenches
             if (_erosion_hook) {
                 Erosion::apply_dag_stream_power_erosion(_elevation, w, h, cell_size_fixed, staged_cfg);
                 if (!_erosion_hook(_elevation, w, h, cell_size_fixed, staged_cfg, &_water_sediment)) {

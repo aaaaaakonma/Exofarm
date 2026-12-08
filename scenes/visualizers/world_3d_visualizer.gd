@@ -10,6 +10,7 @@ extends Node3D
 const CONFIG_PATH: String = "res://world_3d_config.json"
 const FALLBACK_CONFIG_PATH: String = "user://world_3d_config.json"
 const BotanicalTreeMaterials = preload("res://scripts/botanical_tree_materials.gd")
+const VoxelBlockMaterialsScript = preload("res://scripts/voxel_block_materials.gd")
 
 var current_seed: int = 1337
 var map_width: int = 512
@@ -66,7 +67,7 @@ var toggle_water_chk: CheckBox
 var toggle_vectors_chk: CheckBox
 var toggle_wireframe_chk: CheckBox
 var voxel_height: float = 1.0
-var voxel_mat: StandardMaterial3D
+var voxel_mat: Material
 var voxel_water_mat: Material
 var _water_tick_accum: float = 0.0
 const WATER_TICK_INTERVAL: float = 0.15
@@ -279,11 +280,9 @@ func _build_terrain_mesh() -> void:
 	if vox_mesh and vox_mesh.get_surface_count() > 0:
 		terrain_mesh_instance.mesh = vox_mesh
 		if voxel_mat == null:
-			voxel_mat = StandardMaterial3D.new()
-			voxel_mat.vertex_color_use_as_albedo = true
-			voxel_mat.roughness = 0.88
-			voxel_mat.metallic = 0.0
-		voxel_mat.cull_mode = BaseMaterial3D.CULL_DISABLED if (toggle_wireframe_chk and toggle_wireframe_chk.button_pressed) else BaseMaterial3D.CULL_BACK
+			voxel_mat = VoxelBlockMaterialsScript.create_voxel_terrain_material()
+		if voxel_mat is BaseMaterial3D:
+			(voxel_mat as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED if (toggle_wireframe_chk and toggle_wireframe_chk.button_pressed) else BaseMaterial3D.CULL_BACK
 		terrain_mesh_instance.material_override = voxel_mat
 
 func _ensure_voxel_water_material() -> void:

@@ -148,9 +148,72 @@ func _init() -> void:
 	# 6. Voxel terrain & voxel water mesh smoke check (matching world_3d_visualizer & main)
 	var vox_terrain := bridge.build_voxel_terrain_array_mesh(2.0, 0.4, 1.0, 64) as ArrayMesh
 	check(vox_terrain != null and vox_terrain.get_surface_count() > 0, "Voxel terrain mesh must build")
+	if vox_terrain and vox_terrain.get_surface_count() > 0:
+		var terrain_arrays: Array = vox_terrain.surface_get_arrays(0)
+		var t_norms: PackedVector3Array = terrain_arrays[Mesh.ARRAY_NORMAL]
+		var has_tilted_terrain_normal := false
+		for n in t_norms:
+			if absf(n.x) > 0.01 and absf(n.y) > 0.01 or absf(n.z) > 0.01 and absf(n.y) > 0.01:
+				has_tilted_terrain_normal = true
+				break
+		check(not has_tilted_terrain_normal, "Terrain voxelizer must not emit tilted ramp normals")
+		var t_uv2: PackedVector2Array = terrain_arrays[Mesh.ARRAY_TEX_UV2]
+		check(t_uv2.size() == t_norms.size(), "Voxel terrain mesh must populate UV2 texture slice indices")
+
+	var vox_mat_script := ResourceLoader.load("res://scripts/voxel_block_materials.gd") as GDScript
+	check(vox_mat_script != null, "voxel_block_materials.gd must load")
+	if vox_mat_script:
+		var vox_mat = vox_mat_script.create_voxel_terrain_material()
+		check(vox_mat is ShaderMaterial and vox_mat.get_shader_parameter("has_textures") == true, "Voxel terrain shader material must load 5-slice Texture2DArray")
+	check(fv.mat_tilled_dry.albedo_texture != null, "Tilled soil material must bind Furrow texture")
+
+	# 6b. Player-placed ramp block renders tilted ramp geometry in 3D chunk
+	var ramp_item_id: int = 1000 + SimBridgeClient.VoxelBlock.RAMP_PX
+	check(bridge.add_inventory_item(ramp_item_id, 1), "Add player ramp block to inventory")
+	var elevs: PackedInt32Array = bridge.get_elevation()
+	var ramp_gz := int(round((float(elevs[10 * 64 + 10]) / 65536.0 * 0.4) / 0.5)) + 1
+	check(bridge.place_voxel_from_inventory(10, 10, ramp_gz, ramp_item_id), "Place player ramp block")
+	var vox_with_ramp := bridge.build_voxel_terrain_array_mesh(2.0, 0.4, 1.0, 64) as ArrayMesh
+	check(vox_with_ramp != null and vox_with_ramp.get_surface_count() > 0, "Voxel mesh with player ramp must build")
+	if vox_with_ramp and vox_with_ramp.get_surface_count() > 0:
+		var r_arrays: Array = vox_with_ramp.surface_get_arrays(0)
+		var r_norms: PackedVector3Array = r_arrays[Mesh.ARRAY_NORMAL]
+		var has_player_ramp_normal := false
+		for n in r_norms:
+			if absf(n.x) > 0.01 and absf(n.y) > 0.01:
+				has_player_ramp_normal = true
+				break
+		check(has_player_ramp_normal, "Player-placed ramp block must emit tilted ramp normals in 3D chunk")
+
 	var vox_water := bridge.build_voxel_water_chunk_mesh(0, 0, 2.0, 0.4, 1.0, 64) as ArrayMesh
 	check(vox_water != null and vox_water.get_surface_count() > 0, "Voxel water chunk mesh must build")
 	bridge.step_voxel_water(1024)
+
+	# 7. Gameplay loop additions: single-chunk terrain rebuild, dig_voxel dirty chunks, advance_to_dawn, ColonyContracts
+	bridge.clear_dirty_terrain_chunks()
+	var dig_gz := int(round((float(elevs[12 * 64 + 12]) / 65536.0 * 0.4) / 0.5))
+	check(bridge.dig_voxel(12, 12, dig_gz), "dig_voxel must succeed on surface voxel")
+	var dirty_t: PackedInt32Array = bridge.get_dirty_terrain_chunks()
+	check(dirty_t.size() >= 2, "dig_voxel must mark terrain chunk dirty")
+	var chunk_t := bridge.build_voxel_terrain_chunk_mesh(0, 0, 2.0, 0.4, 1.0, 64) as ArrayMesh
+	check(chunk_t != null and chunk_t.get_surface_count() > 0, "build_voxel_terrain_chunk_mesh must build")
+	bridge.clear_dirty_terrain_chunks()
+
+	bridge.advance_to_dawn()
+	var dawn_tod: float = float(bridge.get_time_of_day())
+	check(absf(dawn_tod - 0.25) < 0.02, "advance_to_dawn must set time_of_day to 0.25 (06:00)")
+
+	var cc_script := ResourceLoader.load("res://scripts/colony_contracts.gd") as GDScript
+	check(cc_script != null, "colony_contracts.gd must load")
+	if cc_script:
+		var contracts: Array = cc_script.generate_daily_contracts(1337, 1, 3)
+		check(contracts.size() == 3, "ColonyContracts must generate 3 daily contracts")
+
+	var psum: Dictionary = bridge.get_power_summary()
+	check(psum.has("wind_gen"), "get_power_summary must expose wind_gen")
+	fv.set_utility_overlay_enabled(true)
+	check(fv.utility_overlay_enabled == true, "FarmVisuals utility overlay must toggle on")
+	fv.update_placement_preview(Vector2i(10, 10), SimBridgeClient.StructureType.SPRINKLER_PIVOT, func(_wx: float, _wz: float) -> float: return 0.0)
 
 	fv.free()
 	root_node.free()

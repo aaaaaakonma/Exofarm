@@ -26,6 +26,7 @@ const MAP_SIZE_PRESETS: Array[Dictionary] = [
 
 var _rng := RandomNumberGenerator.new()
 var _overlay_mode: bool = false
+var _last_saves_sig: String = ""
 
 
 func _ready() -> void:
@@ -62,10 +63,23 @@ func _on_visibility_changed() -> void:
 
 
 func refresh_saves() -> void:
+	var saves: Array[Dictionary] = SaveManager.list_saves()
+	var sig_parts: Array[String] = []
+	for meta in saves:
+		sig_parts.append("%s:%s:%s" % [
+			str(meta.get("save_id", "")),
+			str(meta.get("sim_tick", 0)),
+			str(meta.get("saved_at", ""))
+		])
+	var sig := "|".join(sig_parts)
+	if sig == _last_saves_sig and saved_list_vbox.get_child_count() == saves.size():
+		return
+	_last_saves_sig = sig
+
 	for child in saved_list_vbox.get_children():
+		saved_list_vbox.remove_child(child)
 		child.queue_free()
 
-	var saves: Array[Dictionary] = SaveManager.list_saves()
 	counter_lbl.text = "%d/%d" % [saves.size(), SaveManager.MAX_SAVES]
 	empty_state_lbl.visible = saves.is_empty()
 

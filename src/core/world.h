@@ -96,6 +96,7 @@ public:
         _lakes.assign(total_cells, 0);
         _structure_type.assign(total_cells, 0);
         _water_pressure.assign(total_cells, 0);
+        _water_stored.assign(total_cells, 0);
         _actuator_activated.assign(total_cells, 0);
         _power_grid_id.assign(total_cells, -1);
         _power_generated.assign(total_cells, 0);
@@ -110,6 +111,7 @@ public:
         _total_power_capacity = 0;
         _solar_power_gen = 0;
         _hydro_power_gen = 0;
+        _wind_power_gen = 0;
         _elevation.assign(total_cells, 0);
         _biome.assign(total_cells, 0);
         _surface_type.assign(total_cells, 0);
@@ -124,10 +126,13 @@ public:
         _planted_tile_indices.clear();
         _terrain_trees.clear();
         _chunk_trees.clear();
+        _terrain_props.clear();
+        _chunk_props.clear();
         _voxel_water_level.assign(total_cells, 0);
         _voxel_water_y.assign(total_cells, 0);
         _voxel_water_source.assign(total_cells, 0);
         _voxel_water_vol.assign(total_cells, 0);
+        _voxel_water_rest_vol.assign(total_cells, 0);
         _voxel_water_ground_y.assign(total_cells, 0);
         _voxel_water_queued.assign(total_cells, 0);
         _voxel_water_active.clear();
@@ -285,6 +290,7 @@ public:
     const std::vector<int32_t>& get_voxel_water_y() const { return _voxel_water_y; }
     const std::vector<uint8_t>& get_voxel_water_source() const { return _voxel_water_source; }
     const std::vector<int32_t>& get_voxel_water_vol() const { return _voxel_water_vol; }
+    const std::vector<int32_t>& get_voxel_water_rest_vol() const { return _voxel_water_rest_vol; }
     const std::vector<uint8_t>& get_voxel_water_dirty_chunks() const { return _voxel_water_dirty_chunks; }
     void clear_voxel_water_dirty_chunks() { std::fill(_voxel_water_dirty_chunks.begin(), _voxel_water_dirty_chunks.end(), 0); }
 
@@ -318,6 +324,12 @@ public:
     void add_terrain_tree(const TerrainTree& tree);
     const std::vector<uint32_t>& get_trees_in_chunk(int32_t cx, int32_t cy) const;
     size_t get_tree_count() const { return _terrain_trees.size(); }
+
+    // --- Chunked Rocks & Bushes (TerrainProps) ---
+    const std::vector<TerrainProp>& get_terrain_props() const { return _terrain_props; }
+    const std::vector<uint32_t>& get_props_in_chunk(int32_t cx, int32_t cy) const;
+    size_t get_prop_count() const { return _terrain_props.size(); }
+    bool harvest_prop(int64_t world_x, int64_t world_z, int32_t damage = 25, int64_t max_reach = 0);
     int32_t get_chunk_grid_w() const { return (_map_width + CHUNK_SIZE - 1) / CHUNK_SIZE; }
     int32_t get_chunk_grid_h() const { return (_map_height + CHUNK_SIZE - 1) / CHUNK_SIZE; }
 
@@ -339,8 +351,9 @@ public:
     static constexpr uint8_t TIER_ACTIVE = 0;
     static constexpr uint8_t TIER_SLOW = 1;
     static constexpr uint8_t TIER_FROZEN = 2;
-    static constexpr int32_t DAY_LENGTH_TICKS = 7200; // 2 minutes per 24h cycle at 60Hz
+    static constexpr int32_t DAY_LENGTH_TICKS = 32768; // ~9.1 minutes per 24h cycle at 60Hz
     static constexpr int32_t BATTERY_CAPACITY = 3600 * ONE;
+    static constexpr int32_t CISTERN_CAPACITY = 100 * ONE;
     void update_chunk_tiers();
     void tick_environment();
     void tick_power(bool advance_batteries = true);
@@ -349,6 +362,7 @@ public:
     // --- Solar & Power Queries ---
     int32_t get_time_of_day() const { return _time_of_day; }
     void set_time_of_day(int32_t t) { _time_of_day = ((t % ONE) + ONE) % ONE; }
+    void advance_to_dawn();
     int32_t get_solar_irradiance() const;
     int64_t get_total_power_gen() const { return _total_power_gen; }
     int64_t get_total_power_demand() const { return _total_power_demand; }
@@ -356,6 +370,8 @@ public:
     int64_t get_total_power_capacity() const { return _total_power_capacity; }
     int64_t get_solar_power_gen() const { return _solar_power_gen; }
     int64_t get_hydro_power_gen() const { return _hydro_power_gen; }
+    int64_t get_wind_power_gen() const { return _wind_power_gen; }
+    const std::vector<int32_t>& get_water_stored() const { return _water_stored; }
     const std::vector<int32_t>& get_power_grid_id() const { return _power_grid_id; }
     const std::vector<int32_t>& get_power_generated() const { return _power_generated; }
     const std::vector<int32_t>& get_power_consumed() const { return _power_consumed; }
@@ -445,6 +461,7 @@ public:
     std::vector<uint8_t> _lakes;
     std::vector<uint8_t> _structure_type;
     std::vector<int32_t> _water_pressure;
+    std::vector<int32_t> _water_stored;
     std::vector<uint8_t> _actuator_activated;
     std::vector<int32_t> _power_grid_id;
     std::vector<int32_t> _power_generated;
@@ -459,6 +476,7 @@ public:
     int64_t              _total_power_capacity = 0;
     int64_t              _solar_power_gen = 0;
     int64_t              _hydro_power_gen = 0;
+    int64_t              _wind_power_gen = 0;
     std::vector<BotState> _bot_states;
     std::vector<uint8_t> _chunk_tiers;
     std::vector<int32_t> _soil_nitrogen;
@@ -503,7 +521,7 @@ public:
     int32_t _river_min_area = 40;
     int64_t _river_carve_depth = (9 * ONE) / 2; // 4.5m
     int64_t _river_width_multiplier = ONE; // 1.0
-    int64_t _aridity_k = ONE / 2;          // 0.50 E/P aridity factor for death-informed hydrology
+    int64_t _aridity_k = ONE / 6;          // ~0.167 E/P aridity factor so rivers retain discharge to the sea
 
     std::vector<int32_t> _water_depth;
     std::vector<int32_t> _water_surface;
@@ -519,11 +537,15 @@ public:
     std::vector<std::vector<uint32_t>> _chunk_trees;
     static const std::vector<uint32_t> _empty_chunk_trees;
 
+    std::vector<TerrainProp> _terrain_props;
+    std::vector<std::vector<uint32_t>> _chunk_props;
+
     // Dynamic volume-conserving voxel water state
     std::vector<uint8_t> _voxel_water_level;
     std::vector<int32_t> _voxel_water_y;
     std::vector<uint8_t> _voxel_water_source;
     std::vector<int32_t> _voxel_water_vol;
+    std::vector<int32_t> _voxel_water_rest_vol;
     std::vector<int32_t> _voxel_water_ground_y;
     std::vector<uint8_t> _voxel_water_queued;
     std::deque<size_t>   _voxel_water_active;

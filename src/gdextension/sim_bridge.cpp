@@ -179,6 +179,9 @@ void SimBridge::_bind_methods() {
     ClassDB::bind_method(D_METHOD("fast_forward_chunk_trees", "cx", "cy", "target_tick"), &SimBridge::fast_forward_chunk_trees);
     ClassDB::bind_method(D_METHOD("get_chunk_tree_counts"), &SimBridge::get_chunk_tree_counts);
     ClassDB::bind_method(D_METHOD("get_chunk_grid_size"), &SimBridge::get_chunk_grid_size);
+
+    ClassDB::bind_method(D_METHOD("harvest_prop", "world_pos", "damage", "max_reach"), &SimBridge::harvest_prop, DEFVAL(25), DEFVAL(0.0));
+    ClassDB::bind_method(D_METHOD("get_prop_render_data", "cx", "cy"), &SimBridge::get_prop_render_data);
 }
 
 
@@ -2878,6 +2881,16 @@ inline const char* voxel_item_name(VoxelBlock b) {
         default:                   return "Item";
     }
 }
+inline const char* crop_item_name(uint8_t crop_type) {
+    switch (crop_type) {
+        case 1:  return "Wheat";
+        case 2:  return "Corn";
+        case 3:  return "Soy";
+        case 4:  return "Carrot";
+        case 5:  return "Potato";
+        default: return "Crop";
+    }
+}
 } // namespace
 
 godot::TypedArray<godot::Dictionary> SimBridge::get_inventory() const {
@@ -2885,14 +2898,21 @@ godot::TypedArray<godot::Dictionary> SimBridge::get_inventory() const {
     const Inventory& inv = _world.get_player_inventory();
     for (int i = 0; i < Inventory::MAX_SLOTS; ++i) {
         godot::Dictionary d;
+        const uint64_t iid = inv.slots[i].item_id;
         d["slot"] = i;
-        d["item_id"] = static_cast<int64_t>(inv.slots[i].item_id);
+        d["item_id"] = static_cast<int64_t>(iid);
         d["count"] = static_cast<int64_t>(inv.slots[i].count);
-        const VoxelBlock vb = item_id_to_voxel(inv.slots[i].item_id);
+        const VoxelBlock vb = item_id_to_voxel(iid);
+        const uint8_t crop_t = item_id_to_crop(iid);
+        d["is_block"] = (vb != VoxelBlock::AIR);
         if (vb != VoxelBlock::AIR) {
             d["name"] = godot::String(voxel_item_name(vb));
-        } else if (inv.slots[i].item_id != 0) {
-            d["name"] = godot::String("Item #") + godot::String::num_int64(static_cast<int64_t>(inv.slots[i].item_id));
+        } else if (iid == ITEM_WOOD) {
+            d["name"] = godot::String("Wood");
+        } else if (crop_t != 0) {
+            d["name"] = godot::String(crop_item_name(crop_t));
+        } else if (iid != 0) {
+            d["name"] = godot::String("Item #") + godot::String::num_int64(static_cast<int64_t>(iid));
         } else {
             d["name"] = godot::String("");
         }
@@ -3111,4 +3131,40 @@ godot::Dictionary SimBridge::get_hydrology_dag_stats() const {
     d["dag_cycles"] = static_cast<int64_t>(net.last_dag_cycles);
     d["dag_stalls"] = static_cast<int64_t>(net.last_dag_stalls);
     return d;
+}
+
+bool SimBridge::harvest_prop(const godot::Vector2 &world_pos, int64_t damage, double max_reach) {
+    int64_t fx = static_cast<int64_t>(world_pos.x * 65536.0f);
+    int64_t fz = static_cast<int64_t>(world_pos.y * 65536.0f);
+    int64_t reach_fixed = (max_reach > 0.0) ? static_cast<int64_t>(max_reach * 65536.0) : 0;
+    return _world.harvest_prop(fx, fz, static_cast<int32_t>(damage), reach_fixed);
+}
+
+godot::PackedFloat32Array SimBridge::get_prop_render_data(int64_t cx, int64_t cy) const {
+    godot::PackedFloat32Array arr;
+    const auto& indices = _world.get_props_in_chunk(static_cast<int32_t>(cx), static_cast<int32_t>(cy));
+    const auto& all_props = _world.get_terrain_props();
+    arr.resize(indices.size() * 10);
+    float* ptr = arr.ptrw();
+    int64_t out_idx = 0;
+    for (uint32_t idx : indices) {
+        if (idx >= all_props.size()) continue;
+        const auto& p = all_props[idx];
+        if (!p.is_alive()) continue;
+        ptr[out_idx + 0] = static_cast<float>(p.x) / 65536.0f;
+        ptr[out_idx + 1] = static_cast<float>(p.elevation) / 65536.0f;
+        ptr[out_idx + 2] = static_cast<float>(p.z) / 65536.0f;
+        ptr[out_idx + 3] = static_cast<float>(p.normal_x) / 65536.0f;
+        ptr[out_idx + 4] = static_cast<float>(p.normal_y) / 65536.0f;
+        ptr[out_idx + 5] = static_cast<float>(p.normal_z) / 65536.0f;
+        ptr[out_idx + 6] = static_cast<float>(p.prop_type);
+        ptr[out_idx + 7] = static_cast<float>(p.variant);
+        ptr[out_idx + 8] = static_cast<float>(p.scale) / 65536.0f;
+        ptr[out_idx + 9] = static_cast<float>(p.yaw) / 65536.0f;
+        out_idx += 10;
+    }
+    if (out_idx < static_cast<int64_t>(indices.size() * 10)) {
+        arr.resize(out_idx);
+    }
+    return arr;
 }

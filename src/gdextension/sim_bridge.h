@@ -107,6 +107,7 @@ public:
 
     // Power, Solar Cycle & Gameplay Inspection APIs
     double                 get_time_of_day() const;
+    void                   advance_to_dawn();
     double                 get_solar_irradiance() const;
     godot::Dictionary      get_power_summary() const;
     godot::Dictionary      get_tile_info(int64_t x, int64_t y) const;
@@ -193,6 +194,7 @@ public:
     // Continuous Lagrangian Water Depth & Flux Field (Zero Z-fighting, zero polygon clipping)
     godot::PackedFloat32Array    get_water_depth() const;
     godot::Ref<godot::ArrayMesh>    build_voxel_terrain_array_mesh(double cell_size, double elevation_scale, double voxel_height = 1.0, int32_t chunk_size = 64) const;
+    godot::Ref<godot::ArrayMesh>    build_voxel_terrain_chunk_mesh(int32_t cx, int32_t cy, double cell_size, double elevation_scale, double voxel_height = 1.0, int32_t chunk_size = 64) const;
     int32_t                         get_voxel(int32_t gx, int32_t gy, int32_t gz) const;
     void                            set_voxel(int32_t gx, int32_t gy, int32_t gz, int32_t block_type);
     godot::PackedInt32Array         get_dirty_terrain_chunks() const;
@@ -231,6 +233,10 @@ public:
     void                         fast_forward_chunk_trees(int64_t cx, int64_t cy, int64_t target_tick);
     godot::PackedInt32Array      get_chunk_tree_counts() const;
     godot::Vector2i              get_chunk_grid_size() const;
+
+    // Terrain Props (Rocks & Bushes)
+    bool                         harvest_prop(const godot::Vector2 &world_pos, int64_t damage = 25, double max_reach = 0.0);
+    godot::PackedFloat32Array    get_prop_render_data(int64_t cx, int64_t cy) const;
 
 private:
     static SimBridge *singleton;

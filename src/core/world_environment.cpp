@@ -42,6 +42,7 @@ void SimWorld::tick_power(bool advance_batteries) {
     _total_power_capacity = 0;
     _solar_power_gen = 0;
     _hydro_power_gen = 0;
+    _wind_power_gen = 0;
 
     if (_placed_structures.empty()) return;
 
@@ -51,6 +52,7 @@ void SimWorld::tick_power(bool advance_batteries) {
                st == (uint8_t)StructureType::SPRINKLER_PIVOT ||
                st == (uint8_t)StructureType::SOLAR_PANEL ||
                st == (uint8_t)StructureType::HYDRO_TURBINE ||
+               st == (uint8_t)StructureType::WIND_TURBINE ||
                st == (uint8_t)StructureType::BATTERY ||
                st == (uint8_t)StructureType::POWER_POLE;
     };
@@ -150,6 +152,23 @@ void SimWorld::tick_power(bool advance_batteries) {
             }
             _power_generated[idx] = gen;
             _hydro_power_gen += gen;
+            _total_power_gen += gen;
+        } else if (st == (uint8_t)StructureType::WIND_TURBINE) {
+            int64_t base_w = 25LL * ONE;
+            int64_t elev_bonus = 0;
+            if (static_cast<size_t>(idx) < _elevation.size() && _elevation[idx] > 10 * ONE) {
+                elev_bonus = std::min(25LL * ONE, (_elevation[idx] - 10LL * ONE));
+            }
+            int64_t weather_bonus = 0;
+            if (_weather_state == static_cast<uint8_t>(WeatherState::STORM)) {
+                weather_bonus = 25LL * ONE;
+            } else if (_weather_state == static_cast<uint8_t>(WeatherState::RAIN) ||
+                       _weather_state == static_cast<uint8_t>(WeatherState::ACID_RAIN)) {
+                weather_bonus = 12LL * ONE;
+            }
+            int32_t gen = static_cast<int32_t>(std::min(75LL * ONE, base_w + elev_bonus + weather_bonus));
+            _power_generated[idx] = gen;
+            _wind_power_gen += gen;
             _total_power_gen += gen;
         } else if (st == (uint8_t)StructureType::PUMP) {
             _power_consumed[idx] = 12 * ONE;
@@ -269,6 +288,25 @@ void SimWorld::tick_power(bool advance_batteries) {
     }
 }
 
+void SimWorld::advance_to_dawn() {
+    constexpr int32_t DAWN_TOD = ONE / 4; // 06:00 AM
+    int32_t delta_tod = (DAWN_TOD - _time_of_day + ONE) % ONE;
+    if (delta_tod == 0) {
+        delta_tod = ONE;
+    }
+    const int32_t ticks_elapsed = std::max<int32_t>(1, (delta_tod * DAY_LENGTH_TICKS) / ONE);
+    const int32_t crop_steps = std::min<int32_t>(ticks_elapsed, 1200);
+    for (int32_t s = 0; s < crop_steps; ++s) {
+        _tick++;
+        tick_crops();
+    }
+    if (ticks_elapsed > crop_steps) {
+        _tick += static_cast<uint32_t>(ticks_elapsed - crop_steps);
+    }
+    _time_of_day = DAWN_TOD;
+    tick_power(false);
+}
+
 void SimWorld::tick_environment() {
     if (_map_width <= 0 || _map_height <= 0 || _cell_size_fixed <= 0) {
         return;
@@ -353,6 +391,30 @@ void SimWorld::tick_environment() {
     }
 
     // 1. Calculate water pressure across structures
+    if (_water_stored.size() != static_cast<size_t>(_map_width) * _map_height) {
+        _water_stored.assign(static_cast<size_t>(_map_width) * _map_height, 0);
+    }
+
+    auto has_adjacent_water_source = [&](int32_t x, int32_t y) -> bool {
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                int32_t nx = x + dx;
+                int32_t ny = y + dy;
+                if (nx >= 0 && nx < _map_width && ny >= 0 && ny < _map_height) {
+                    int32_t n_idx = ny * _map_width + nx;
+                    if ((!_rivers.empty() && _rivers[n_idx] != 0) ||
+                        (!_lakes.empty() && _lakes[n_idx] != 0) ||
+                        (!_water_depth.empty() && _water_depth[n_idx] > 0) ||
+                        (!_voxel_water_level.empty() && _voxel_water_level[n_idx] > 0) ||
+                        (!_elevation.empty() && _elevation[n_idx] <= 0)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    };
+
     // Initialize/reset non-source pressures
     for (int32_t i = 0; i < _map_width * _map_height; ++i) {
         uint8_t type = _structure_type[i];
@@ -371,25 +433,29 @@ void SimWorld::tick_environment() {
         } else if (type == (uint8_t)StructureType::PUMP) {
             int32_t x = i % _map_width;
             int32_t y = i / _map_width;
-            bool adjacent_water = false;
-            for (int dy = -1; dy <= 1 && !adjacent_water; ++dy) {
-                for (int dx = -1; dx <= 1; ++dx) {
-                    int32_t nx = x + dx;
-                    int32_t ny = y + dy;
-                    if (nx >= 0 && nx < _map_width && ny >= 0 && ny < _map_height) {
-                        int32_t n_idx = ny * _map_width + nx;
-                        if ((!_rivers.empty() && _rivers[n_idx] != 0) ||
-                            (!_lakes.empty() && _lakes[n_idx] != 0) ||
-                            (!_water_depth.empty() && _water_depth[n_idx] > 0) ||
-                            (!_elevation.empty() && _elevation[n_idx] <= 0)) {
-                            adjacent_water = true;
-                            break;
-                        }
+            bool adjacent_water = has_adjacent_water_source(x, y);
+            bool powered = (!_tile_powered.empty() && _tile_powered[i] >= 50);
+            _water_pressure[i] = (adjacent_water && powered) ? static_cast<int32_t>(100 * ONE) : 0;
+        } else if (type == (uint8_t)StructureType::WATER_CISTERN) {
+            _water_pressure[i] = (_water_stored[i] > 0) ? static_cast<int32_t>(75 * ONE) : 0;
+        } else if (type == (uint8_t)StructureType::CHANNEL) {
+            int32_t x = i % _map_width;
+            int32_t y = i / _map_width;
+            bool adj_canal = false;
+            int dxs[] = {1, -1, 0, 0};
+            int dys[] = {0, 0, 1, -1};
+            for (int n = 0; n < 4; ++n) {
+                int32_t nx = x + dxs[n];
+                int32_t ny = y + dys[n];
+                if (nx >= 0 && nx < _map_width && ny >= 0 && ny < _map_height) {
+                    int32_t n_idx = ny * _map_width + nx;
+                    if (!_voxel_water_level.empty() && _voxel_water_level[n_idx] > 0) {
+                        adj_canal = true;
+                        break;
                     }
                 }
             }
-            bool powered = (!_tile_powered.empty() && _tile_powered[i] >= 50);
-            _water_pressure[i] = (adjacent_water && powered) ? static_cast<int32_t>(100 * ONE) : 0;
+            _water_pressure[i] = adj_canal ? static_cast<int32_t>(55 * ONE) : 0;
         } else {
             _water_pressure[i] = 0;
         }
@@ -406,13 +472,14 @@ void SimWorld::tick_environment() {
                 if (type == (uint8_t)StructureType::NONE ||
                     type == (uint8_t)StructureType::WELL ||
                     type == (uint8_t)StructureType::PUMP ||
+                    type == (uint8_t)StructureType::WATER_CISTERN ||
                     type == (uint8_t)StructureType::FARMHOUSE ||
                     type == (uint8_t)StructureType::FENCE ||
                     type == (uint8_t)StructureType::CHEST) {
                     continue;
                 }
 
-                int32_t max_p = 0;
+                int32_t max_p = _water_pressure[idx];
                 int dxs[] = {1, -1, 0, 0};
                 int dys[] = {0, 0, 1, -1};
                 for (int n = 0; n < 4; ++n) {
@@ -431,7 +498,7 @@ void SimWorld::tick_environment() {
                     loss = static_cast<int32_t>(12 * ONE);
                 }
 
-                int32_t next_p = max_p - loss;
+                int32_t next_p = std::max(_water_pressure[idx], max_p - loss);
                 if (next_p < 0) next_p = 0;
 
                 if (next_pressures[idx] != next_p) {
@@ -442,6 +509,41 @@ void SimWorld::tick_environment() {
         }
         _water_pressure = next_pressures;
         if (!changed) break;
+    }
+
+    // Update Water Cistern storage buffers (charge from surplus sources/rain, discharge when sustaining dry network)
+    for (int32_t idx : _placed_structures) {
+        if (idx < 0 || idx >= _map_width * _map_height) continue;
+        if (_structure_type[idx] != (uint8_t)StructureType::WATER_CISTERN) continue;
+        int32_t x = idx % _map_width;
+        int32_t y = idx / _map_width;
+        bool has_inflow = false;
+        bool has_consumer = false;
+        int dxs[] = {1, -1, 0, 0};
+        int dys[] = {0, 0, 1, -1};
+        for (int n = 0; n < 4; ++n) {
+            int32_t nx = x + dxs[n];
+            int32_t ny = y + dys[n];
+            if (nx >= 0 && nx < _map_width && ny >= 0 && ny < _map_height) {
+                int32_t n_idx = ny * _map_width + nx;
+                uint8_t n_st = _structure_type[n_idx];
+                if ((n_st == (uint8_t)StructureType::PUMP || n_st == (uint8_t)StructureType::WELL || n_st == (uint8_t)StructureType::CHANNEL) &&
+                    _water_pressure[n_idx] >= 60 * ONE) {
+                    has_inflow = true;
+                }
+                if (n_st == (uint8_t)StructureType::CHANNEL || n_st == (uint8_t)StructureType::SPRINKLER_SMALL || n_st == (uint8_t)StructureType::SPRINKLER_PIVOT) {
+                    has_consumer = true;
+                }
+            }
+        }
+        if (has_inflow) {
+            _water_stored[idx] = static_cast<int32_t>(std::min<int64_t>(CISTERN_CAPACITY, static_cast<int64_t>(_water_stored[idx]) + 4LL * ONE));
+        } else if (_weather_state == static_cast<uint8_t>(WeatherState::RAIN) ||
+                   _weather_state == static_cast<uint8_t>(WeatherState::STORM)) {
+            _water_stored[idx] = static_cast<int32_t>(std::min<int64_t>(CISTERN_CAPACITY, static_cast<int64_t>(_water_stored[idx]) + 2LL * ONE));
+        } else if (_water_stored[idx] > 0 && has_consumer) {
+            _water_stored[idx] = static_cast<int32_t>(std::max<int64_t>(0LL, static_cast<int64_t>(_water_stored[idx]) - ONE));
+        }
     }
 
     int32_t chunk_w = (_map_width + CHUNK_SIZE - 1) / CHUNK_SIZE;
@@ -838,6 +940,7 @@ void SimWorld::carve_voxel_hydro_channels(int64_t elevation_scale_fixed, int64_t
     const bool has_rivers = (_rivers.size() == total);
     const bool has_lakes = (_lakes.size() == total);
     const bool has_flow = (_flow_targets.size() == total);
+    const bool has_flux = (_water_flux.size() == total);
 
     bool any_river_or_lake = false;
     if (has_rivers) {
@@ -854,9 +957,19 @@ void SimWorld::carve_voxel_hydro_channels(int64_t elevation_scale_fixed, int64_t
     std::vector<uint8_t> is_hydro(total, 0);
     bool any_hydro = false;
     for (size_t i = 0; i < total; ++i) {
-        if (_elevation[i] <= 0) continue;
+        const bool is_river = (has_rivers && _rivers[i] > 0);
+        if (_elevation[i] <= 0) {
+            if (is_river) {
+                const int32_t hg0 = quantize_half_voxel(_elevation[i], es_fixed, half_vh_fixed);
+                if (hg0 >= 0) {
+                    is_hydro[i] = 1;
+                    any_hydro = true;
+                }
+            }
+            continue;
+        }
         const bool wet = any_river_or_lake
-            ? ((has_rivers && _rivers[i] > 0) || (has_lakes && _lakes[i] > 0))
+            ? (is_river || (has_lakes && _lakes[i] > 0))
             : (has_wd && _water_depth[i] > (ONE / 8));
         if (wet) {
             is_hydro[i] = 1;
@@ -878,6 +991,9 @@ void SimWorld::carve_voxel_hydro_channels(int64_t elevation_scale_fixed, int64_t
         if (has_rivers) {
             _rivers[pick] = std::max<uint8_t>(_rivers[pick], 1);
         }
+        if (has_flux && _water_flux[pick] == 0) {
+            _water_flux[pick] = std::min(_water_flux[a_idx], _water_flux[b_idx]);
+        }
         if (has_flow && _flow_targets[pick] < 0) {
             _flow_targets[pick] = static_cast<int32_t>((_elevation[b_idx] <= _elevation[a_idx]) ? b_idx : a_idx);
         }
@@ -898,94 +1014,91 @@ void SimWorld::carve_voxel_hydro_channels(int64_t elevation_scale_fixed, int64_t
         orig_hg[i] = quantize_half_voxel(_elevation[i], es_fixed, half_vh_fixed);
     }
 
-    std::vector<int32_t> target_hg = orig_hg;
-    std::deque<size_t> q;
-    std::vector<uint8_t> in_q(total, 0);
+    const int32_t eff_min = std::max(4, _river_min_area);
+    const int32_t domain_min = std::min(w, h);
+    const int32_t gated_min = (domain_min >= 256)
+        ? std::max(eff_min, (eff_min * domain_min) / 256)
+        : eff_min;
+    const int64_t q_thresh = std::max<int64_t>(4 * ONE, (static_cast<int64_t>(gated_min) * ONE * 3) / 4);
 
+    // Channelize rivers scaled by discharge Q (preserving shallow brooks and implicit eroder lakes)
+    std::vector<int32_t> target_hg = orig_hg;
     for (int32_t y = 0; y < h; ++y) {
         for (int32_t x = 0; x < w; ++x) {
             const size_t i = static_cast<size_t>(y) * w + x;
             if (!is_hydro[i]) continue;
 
-            // Default 2 half-voxel channel recess (1 half-voxel if right above sea level)
-            int32_t th = (orig_hg[i] >= 2) ? (orig_hg[i] - 2) : (orig_hg[i] - 1);
-            if (th < 0) th = 0;
+            // Connect coastal river mouths across quantized hg == 0 beach flats into hg < 0 ocean
+            if (_elevation[i] <= 0 && orig_hg[i] >= 0) {
+                target_hg[i] = -1;
+                continue;
+            }
 
             bool has_dry = false;
             const int32_t min_dry = min_dry_neighbor_hg(x, y, w, h, _elevation, orig_hg, is_hydro, has_dry);
-            if (has_dry) {
-                int32_t bank_cap = (min_dry >= 2) ? (min_dry - 2) : (min_dry - 1);
-                if (th > bank_cap) {
-                    th = bank_cap;
+
+            if (has_lakes && _lakes[i] > 0) {
+                // Keep implicit eroder lake bathymetry intact; only tuck bank ties
+                if (has_dry && orig_hg[i] >= min_dry) {
+                    target_hg[i] = std::max<int32_t>(0, min_dry - 1);
+                }
+                continue;
+            }
+
+            int32_t carve_hv = 1;
+            if (has_flux && _water_flux[i] > 0) {
+                const int64_t q = _water_flux[i];
+                if (q >= q_thresh * 16)      carve_hv = 4;
+                else if (q >= q_thresh * 6)  carve_hv = 3;
+                else if (q >= q_thresh * 2)  carve_hv = 2;
+                else                         carve_hv = 1;
+            } else if (has_rivers) {
+                carve_hv = std::clamp<int32_t>(_rivers[i], 1, 3);
+            }
+
+            int32_t th = orig_hg[i];
+            if (carve_hv == 1) {
+                // Brooks: preserve natural elevation, only resolve quantized bank ties
+                if (has_dry && orig_hg[i] >= min_dry) {
+                    th = std::max<int32_t>(0, min_dry - 1);
+                }
+            } else {
+                const int32_t extra = carve_hv - 1;
+                th = std::max<int32_t>(0, orig_hg[i] - extra);
+                if (has_dry) {
+                    const int32_t bank_cap = std::max<int32_t>(0, min_dry - carve_hv);
+                    th = std::min(th, bank_cap);
                 }
             }
             target_hg[i] = std::min(orig_hg[i], th);
-            if (target_hg[i] < orig_hg[i]) {
+        }
+    }
+
+    // Propagate Q-channelized floor downhill along _flow_targets so high-Q cuts remain monotonic to the sea
+    if (has_flow) {
+        std::deque<size_t> q;
+        std::vector<uint8_t> in_q(total, 0);
+        for (size_t i = 0; i < total; ++i) {
+            if (is_hydro[i] && target_hg[i] < orig_hg[i]) {
                 in_q[i] = 1;
                 q.push_back(i);
             }
         }
-    }
-
-    // Propagate bank-constrained ceiling along horizontal terraces & downhill so wide lakes/rivers stay flat-bottomed
-    while (!q.empty()) {
-        const size_t cur = q.front();
-        q.pop_front();
-        in_q[cur] = 0;
-
-        const int32_t gx = static_cast<int32_t>(cur % w);
-        const int32_t gy = static_cast<int32_t>(cur / w);
-        const int32_t cur_t = target_hg[cur];
-        const int32_t cur_o = orig_hg[cur];
-
-        auto relax_nbr = [&](size_t ni) {
-            if (!is_hydro[ni]) return;
-            if (orig_hg[ni] <= cur_o && target_hg[ni] > cur_t) {
-                target_hg[ni] = cur_t;
-                if (!in_q[ni]) {
-                    in_q[ni] = 1;
-                    q.push_back(ni);
+        while (!q.empty()) {
+            const size_t cur = q.front();
+            q.pop_front();
+            in_q[cur] = 0;
+            const int32_t ft = _flow_targets[cur];
+            if (ft < 0 || static_cast<size_t>(ft) >= total) continue;
+            const size_t nidx = static_cast<size_t>(ft);
+            if (!is_hydro[nidx] || (has_lakes && _lakes[nidx] > 0)) continue;
+            if (target_hg[cur] < 0 && _elevation[nidx] > 0) continue;
+            if (orig_hg[nidx] <= orig_hg[cur] && target_hg[nidx] > target_hg[cur]) {
+                target_hg[nidx] = target_hg[cur];
+                if (!in_q[nidx]) {
+                    in_q[nidx] = 1;
+                    q.push_back(nidx);
                 }
-            }
-        };
-        if (gx > 0) relax_nbr(cur - 1);
-        if (gx + 1 < w) relax_nbr(cur + 1);
-        if (gy > 0) relax_nbr(cur - w);
-        if (gy + 1 < h) relax_nbr(cur + w);
-    }
-
-    // Level each connected inland lake component to a uniform flat bed below all surrounding dry banks
-    if (has_lakes) {
-        std::vector<uint8_t> lake_vis(total, 0);
-        std::vector<size_t> comp;
-        for (size_t start = 0; start < total; ++start) {
-            if (!is_hydro[start] || _lakes[start] == 0 || target_hg[start] < 0 || lake_vis[start]) continue;
-            comp.clear();
-            q.clear();
-            lake_vis[start] = 1;
-            q.push_back(start);
-            int32_t min_lake_hg = target_hg[start];
-            while (!q.empty()) {
-                const size_t cur = q.front();
-                q.pop_front();
-                comp.push_back(cur);
-                if (target_hg[cur] < min_lake_hg) min_lake_hg = target_hg[cur];
-
-                const int32_t gx = static_cast<int32_t>(cur % w);
-                const int32_t gy = static_cast<int32_t>(cur / w);
-                auto visit_nbr = [&](size_t ni) {
-                    if (!lake_vis[ni] && is_hydro[ni] && _lakes[ni] > 0 && target_hg[ni] >= 0) {
-                        lake_vis[ni] = 1;
-                        q.push_back(ni);
-                    }
-                };
-                if (gx > 0) visit_nbr(cur - 1);
-                if (gx + 1 < w) visit_nbr(cur + 1);
-                if (gy > 0) visit_nbr(cur - w);
-                if (gy + 1 < h) visit_nbr(cur + w);
-            }
-            for (size_t idx : comp) {
-                target_hg[idx] = min_lake_hg;
             }
         }
     }
@@ -1013,6 +1126,7 @@ void SimWorld::init_voxel_water(int64_t elevation_scale_fixed, int64_t voxel_hei
     _voxel_water_y.assign(total, 0);
     _voxel_water_source.assign(total, 0);
     _voxel_water_vol.assign(total, 0);
+    _voxel_water_rest_vol.assign(total, 0);
     _voxel_water_ground_y.assign(total, 0);
     _voxel_water_queued.assign(total, 0);
     _voxel_water_active.clear();
@@ -1048,6 +1162,7 @@ void SimWorld::init_voxel_water(int64_t elevation_scale_fixed, int64_t voxel_hei
         if (_elevation[i] <= 0 && hg < 0) {
             _voxel_water_source[i] = static_cast<uint8_t>(std::min<int32_t>(255, -hg));
             _voxel_water_vol[i] = (-hg) * ONE;
+            _voxel_water_rest_vol[i] = (-hg) * ONE;
             _voxel_water_level[i] = 8;
             _voxel_water_y[i] = 0;
         } else if (_elevation[i] > 0) {
@@ -1063,11 +1178,149 @@ void SimWorld::init_voxel_water(int64_t elevation_scale_fixed, int64_t voxel_hei
     }
 
     static constexpr int32_t BASELINE_CHANNEL_VOL = (ONE * 3) / 4;
+    static constexpr int32_t MAX_CHANNEL_VOL = 8 * ONE;
+    const bool has_ws = (_water_surface.size() == total);
+
+    std::vector<int64_t> target_head(total, 0);
+    std::vector<int64_t> bank_cap_head(total, INT64_MAX);
+    std::vector<uint8_t> has_bank_cap(total, 0);
+
+    for (int32_t y = 0; y < h; ++y) {
+        for (int32_t x = 0; x < w; ++x) {
+            const size_t i = static_cast<size_t>(y) * w + x;
+            if (!is_inland_wet[i]) continue;
+
+            const int32_t hg = _voxel_water_ground_y[i];
+            const int64_t bed_fixed = static_cast<int64_t>(hg) << 16;
+            const int64_t min_h = bed_fixed + BASELINE_CHANNEL_VOL;
+            const int64_t max_h = bed_fixed + MAX_CHANNEL_VOL;
+            int64_t h_des = min_h;
+
+            if (has_ws && _water_surface[i] > _elevation[i]) {
+                const int64_t ws_hv = (static_cast<int64_t>(_water_surface[i]) * _voxel_elev_scale_fixed) / half_vh_fixed;
+                h_des = std::max(h_des, ws_hv);
+            }
+            if (has_wd && _water_depth[i] > 0) {
+                const int64_t wd_hv = (static_cast<int64_t>(_water_depth[i]) * _voxel_elev_scale_fixed) / half_vh_fixed;
+                h_des = std::max(h_des, bed_fixed + wd_hv);
+            }
+
+            bool has_dry = false;
+            const int32_t min_dry = min_dry_neighbor_hg(x, y, w, h, _elevation, _voxel_water_ground_y, is_inland_wet, has_dry);
+            if (has_dry) {
+                const int64_t bcap = (static_cast<int64_t>(min_dry) << 16) - (ONE / 4);
+                has_bank_cap[i] = 1;
+                bank_cap_head[i] = bcap;
+                h_des = std::min(h_des, bcap);
+            }
+
+            target_head[i] = std::clamp(h_des, min_h, max_h);
+        }
+    }
+
+    // Pass A: Prevent deeper mid-channel tiles from mounding above adjacent shallower channel/bank sills,
+    // and level connected lakes to a flat surface below their bank sill.
+    std::deque<size_t> relax_q;
+    std::vector<uint8_t> in_relax(total, 0);
+    for (size_t i = 0; i < total; ++i) {
+        if (is_inland_wet[i]) {
+            in_relax[i] = 1;
+            relax_q.push_back(i);
+        }
+    }
+    while (!relax_q.empty()) {
+        const size_t cur = relax_q.front();
+        relax_q.pop_front();
+        in_relax[cur] = 0;
+
+        const int32_t gx = static_cast<int32_t>(cur % w);
+        const int32_t gy = static_cast<int32_t>(cur / w);
+        const int32_t cur_hg = _voxel_water_ground_y[cur];
+        const int64_t cur_head = target_head[cur];
+        const bool cur_lake = (has_lakes && _lakes[cur] > 0);
+
+        auto relax_mid = [&](size_t ni) {
+            if (!is_inland_wet[ni]) return;
+            const int32_t nhg = _voxel_water_ground_y[ni];
+            const bool both_lake = cur_lake && (has_lakes && _lakes[ni] > 0);
+            if (nhg < cur_hg || both_lake) {
+                const int64_t min_h = (static_cast<int64_t>(nhg) << 16) + BASELINE_CHANNEL_VOL;
+                const int64_t clamped = std::max(min_h, cur_head);
+                if (clamped < target_head[ni]) {
+                    target_head[ni] = clamped;
+                    if (!in_relax[ni]) {
+                        in_relax[ni] = 1;
+                        relax_q.push_back(ni);
+                    }
+                }
+            }
+        };
+        if (gx > 0) relax_mid(cur - 1);
+        if (gx + 1 < w) relax_mid(cur + 1);
+        if (gy > 0) relax_mid(cur - w);
+        if (gy + 1 < h) relax_mid(cur + w);
+    }
+
+    // Pass B: Fill local riverbed pits/depressions up to the lowest wet/ocean outlet sill (capped by banks)
+    for (size_t i = 0; i < total; ++i) {
+        if (is_inland_wet[i]) {
+            in_relax[i] = 1;
+            relax_q.push_back(i);
+        }
+    }
+    while (!relax_q.empty()) {
+        const size_t cur = relax_q.front();
+        relax_q.pop_front();
+        in_relax[cur] = 0;
+
+        const int32_t gx = static_cast<int32_t>(cur % w);
+        const int32_t gy = static_cast<int32_t>(cur / w);
+        bool has_wet_nbr = false;
+        int64_t min_nbr_head = INT64_MAX;
+        auto check_wet_nbr = [&](size_t ni) {
+            if (_elevation[ni] <= 0) {
+                has_wet_nbr = true;
+                min_nbr_head = std::min<int64_t>(min_nbr_head, 0);
+            } else if (is_inland_wet[ni]) {
+                has_wet_nbr = true;
+                min_nbr_head = std::min(min_nbr_head, target_head[ni]);
+            }
+        };
+        if (gx > 0) check_wet_nbr(cur - 1);
+        if (gx + 1 < w) check_wet_nbr(cur + 1);
+        if (gy > 0) check_wet_nbr(cur - w);
+        if (gy + 1 < h) check_wet_nbr(cur + w);
+
+        if (!has_wet_nbr || min_nbr_head <= target_head[cur]) continue;
+
+        const int32_t hg = _voxel_water_ground_y[cur];
+        const int64_t max_h = (static_cast<int64_t>(hg) << 16) + MAX_CHANNEL_VOL;
+        int64_t filled = std::min(min_nbr_head, max_h);
+        if (has_bank_cap[cur]) {
+            filled = std::min(filled, bank_cap_head[cur]);
+        }
+        if (filled > target_head[cur]) {
+            target_head[cur] = filled;
+            auto wake_r = [&](size_t ni) {
+                if (is_inland_wet[ni] && !in_relax[ni]) {
+                    in_relax[ni] = 1;
+                    relax_q.push_back(ni);
+                }
+            };
+            if (gx > 0) wake_r(cur - 1);
+            if (gx + 1 < w) wake_r(cur + 1);
+            if (gy > 0) wake_r(cur - w);
+            if (gy + 1 < h) wake_r(cur + w);
+        }
+    }
+
     for (size_t i = 0; i < total; ++i) {
         if (!is_inland_wet[i]) continue;
         const int32_t hg = _voxel_water_ground_y[i];
-        const int32_t vol = BASELINE_CHANNEL_VOL;
+        const int64_t raw_vol = target_head[i] - (static_cast<int64_t>(hg) << 16);
+        const int32_t vol = static_cast<int32_t>(std::clamp<int64_t>(raw_vol, BASELINE_CHANNEL_VOL, MAX_CHANNEL_VOL));
 
+        _voxel_water_rest_vol[i] = vol;
         _voxel_water_vol[i] = vol;
         // Bypass dirty-chunk marking during init (all chunks already initialized dirty above)
         const int64_t top_fixed = (static_cast<int64_t>(hg) << 16) + vol;
@@ -1219,6 +1472,10 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
 
     const bool has_rivers = (_rivers.size() == total);
     const bool has_lakes = (_lakes.size() == total);
+    const bool has_flow = (_flow_targets.size() == total);
+    const int64_t half_vh_fixed = std::max<int64_t>(1, _voxel_height_fixed >> 1);
+    static constexpr int32_t MAX_CHANNEL_VOL = 8 * ONE;
+    static constexpr int32_t Q_DAM_INFLOW = ONE / 8;
 
     bool any_changed = false;
     for (size_t i : wave) {
@@ -1229,11 +1486,14 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
         const bool is_channel = (is_river || is_lake);
         const uint8_t src_hv = _voxel_water_source[i];
         const bool is_natural_spring = (is_river && src_hv == 1);
+        const int32_t rest_i = (i < _voxel_water_rest_vol.size() && _voxel_water_rest_vol[i] > 0)
+            ? _voxel_water_rest_vol[i]
+            : BASELINE_CHANNEL_VOL;
 
         if (is_ocean) {
             _voxel_water_vol[i] = (hg < 0) ? (-hg) * ONE : 0;
         } else if (src_hv > 0) {
-            const int32_t min_src_vol = is_natural_spring ? BASELINE_CHANNEL_VOL : (static_cast<int32_t>(src_hv) * ONE);
+            const int32_t min_src_vol = is_natural_spring ? rest_i : (static_cast<int32_t>(src_hv) * ONE);
             if (_voxel_water_vol[i] < min_src_vol) {
                 _voxel_water_vol[i] = min_src_vol;
                 if (sync_voxel_water_visual(
@@ -1251,9 +1511,10 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
         const int64_t head_i = (static_cast<int64_t>(hg) << 16) + vol_i;
         const int32_t gx = static_cast<int32_t>(i % w);
         const int32_t gy = static_cast<int32_t>(i / w);
-        const int64_t excess = is_channel ? std::max<int64_t>(0, static_cast<int64_t>(vol_i) - BASELINE_CHANNEL_VOL) : 0;
+        const int64_t excess = is_channel ? std::max<int64_t>(0, static_cast<int64_t>(vol_i) - rest_i) : 0;
 
         size_t nbrs[4];
+        int32_t nbr_hg[4];
         int64_t diffs[4];
         int64_t caps[4];
         int32_t lower_count = 0;
@@ -1263,26 +1524,40 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
         bool has_depleted = false;
 
         auto check_nbr = [&](size_t ni) {
-            const int32_t nhg = _voxel_water_ground_y[ni];
+            int32_t nhg = _voxel_water_ground_y[ni];
             const bool n_ocean = (_elevation[ni] <= 0);
             if (is_ocean && n_ocean) return;
             if (!_voxel_overrides.empty()) {
                 const int32_t nx = static_cast<int32_t>(ni % w);
                 const int32_t ny = static_cast<int32_t>(ni / w);
-                if (is_solid_voxel_override_at(_voxel_overrides, nx, ny, std::max(hg, nhg) + 1)) return;
+                const int32_t z_entry = hg + 1;
+                if (nhg > hg && get_voxel(nx, ny, z_entry) == static_cast<uint8_t>(VoxelBlock::AIR)) {
+                    // Open tunnel/cave dug through a higher ridge at incoming water level
+                    int32_t floor_z = z_entry;
+                    while (floor_z > VOXEL_MIN_Z && get_voxel(nx, ny, floor_z) == static_cast<uint8_t>(VoxelBlock::AIR)) {
+                        floor_z--;
+                    }
+                    nhg = floor_z;
+                } else if (is_solid_voxel_override_at(_voxel_overrides, nx, ny, std::max(hg, nhg) + 1)) {
+                    return;
+                }
             }
             const int64_t head_n = (static_cast<int64_t>(nhg) << 16) + _voxel_water_vol[ni];
             const int64_t diff = head_i - head_n;
-            if (diff < MIN_HEAD_DIFF) return;
+            const bool n_channel = is_channel && !n_ocean && ((has_rivers && _rivers[ni] > 0) || (has_lakes && _lakes[ni] > 0));
+            const int32_t rest_n = (ni < _voxel_water_rest_vol.size() && _voxel_water_rest_vol[ni] > 0)
+                ? _voxel_water_rest_vol[ni]
+                : BASELINE_CHANNEL_VOL;
+            const bool n_depleted_channel = (n_channel && _voxel_water_vol[ni] < rest_n);
+            if (diff < (n_depleted_channel ? 1 : MIN_HEAD_DIFF)) return;
 
             int64_t cap = INT64_MAX;
             if (is_channel) {
-                const bool n_channel = !n_ocean && ((has_rivers && _rivers[ni] > 0) || (has_lakes && _lakes[ni] > 0));
                 if (!n_ocean && !n_channel) {
                     has_breach = true;
-                } else if (n_channel && _voxel_water_vol[ni] < BASELINE_CHANNEL_VOL) {
+                } else if (n_depleted_channel) {
                     has_depleted = true;
-                    cap = excess + static_cast<int64_t>(BASELINE_CHANNEL_VOL - _voxel_water_vol[ni]);
+                    cap = excess + static_cast<int64_t>(rest_n - _voxel_water_vol[ni]);
                 } else {
                     if (excess <= 0) return;
                     cap = excess;
@@ -1290,6 +1565,7 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
             }
 
             nbrs[lower_count] = ni;
+            nbr_hg[lower_count] = nhg;
             diffs[lower_count] = diff;
             caps[lower_count] = cap;
             lower_count++;
@@ -1301,6 +1577,34 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
         if (gx + 1 < w) check_nbr(i + 1);
         if (gy > 0) check_nbr(i - w);
         if (gy + 1 < h) check_nbr(i + w);
+
+        // If a player built a dam downstream of this river cell, back up water dynamically until it spills
+        if (lower_count == 0 && is_river && !_voxel_overrides.empty() && has_flow && _flow_targets[i] >= 0) {
+            const size_t ft = static_cast<size_t>(_flow_targets[i]);
+            if (ft < total) {
+                const int32_t base_hg_ft = quantize_half_voxel(_elevation[ft], _voxel_elev_scale_fixed, half_vh_fixed);
+                const int32_t rest_ft = (ft < _voxel_water_rest_vol.size() && _voxel_water_rest_vol[ft] > 0)
+                    ? _voxel_water_rest_vol[ft]
+                    : BASELINE_CHANNEL_VOL;
+                const bool ft_blocked =
+                    (_voxel_water_ground_y[ft] > base_hg_ft && (static_cast<int64_t>(_voxel_water_ground_y[ft]) << 16) >= head_i) ||
+                    is_solid_voxel_override_at(_voxel_overrides, static_cast<int32_t>(ft % w), static_cast<int32_t>(ft / w), hg + 1);
+                const bool ft_pooled = (_voxel_water_vol[ft] > rest_ft + (ONE / 8));
+                const int32_t pool_cap = std::min<int32_t>(MAX_CHANNEL_VOL, rest_i + 4 * ONE);
+                if ((ft_blocked || ft_pooled) && vol_i < pool_cap) {
+                    _voxel_water_vol[i] = std::min<int32_t>(pool_cap, vol_i + Q_DAM_INFLOW);
+                    if (sync_voxel_water_visual(
+                            i, hg, _voxel_water_vol[i],
+                            _voxel_water_y, _voxel_water_level,
+                            _voxel_water_dirty_chunks, w, h, VOXEL_WATER_CHUNK_SIZE)) {
+                        any_changed = true;
+                    }
+                    wake(i);
+                    wake_nbrs(i);
+                }
+            }
+            continue;
+        }
 
         if (lower_count == 0 || sum_diff <= 0) continue;
 
@@ -1315,7 +1619,8 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
                 avail_out = excess;
             }
         }
-        const int64_t max_out = std::min<int64_t>(avail_out, max_diff >> 1);
+        const int64_t step_limit = (has_depleted && !has_breach && max_diff <= MIN_HEAD_DIFF) ? max_diff : (max_diff >> 1);
+        const int64_t max_out = std::min<int64_t>(avail_out, step_limit);
         if (max_out <= 0) continue;
 
         int32_t total_out = 0;
@@ -1326,7 +1631,10 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
             if (flow <= 0) continue;
 
             total_out += flow;
-            const int32_t nhg = _voxel_water_ground_y[ni];
+            const int32_t nhg = nbr_hg[k];
+            if (nhg < _voxel_water_ground_y[ni]) {
+                _voxel_water_ground_y[ni] = nhg;
+            }
             const bool n_ocean = (_elevation[ni] <= 0);
             if (!n_ocean) {
                 _voxel_water_vol[ni] += flow;
@@ -1345,7 +1653,7 @@ bool SimWorld::tick_voxel_water(int32_t max_updates) {
             if (!is_ocean) {
                 int32_t rem = std::max<int32_t>(0, vol_i - total_out);
                 if (src_hv > 0) {
-                    const int32_t min_src_vol = is_natural_spring ? BASELINE_CHANNEL_VOL : (static_cast<int32_t>(src_hv) * ONE);
+                    const int32_t min_src_vol = is_natural_spring ? rest_i : (static_cast<int32_t>(src_hv) * ONE);
                     if (rem < min_src_vol) rem = min_src_vol;
                 }
                 _voxel_water_vol[i] = rem;

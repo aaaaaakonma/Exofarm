@@ -191,6 +191,24 @@ void SimWorld::tick_bots() {
         if (b.bot_type == (uint8_t)BotType::DRONE) speed = 4LL * ONE;
         else if (b.bot_type == (uint8_t)BotType::COMBINE) speed = 2LL * ONE;
 
+        // Powered Grid Boost: 1.5x speed when operating within 10 tiles of a powered structure
+        if (_cell_size_fixed > 0 && !_placed_structures.empty() && !_tile_powered.empty()) {
+            int32_t bx = static_cast<int32_t>(chaos.positions_x[idx] / _cell_size_fixed);
+            int32_t by = static_cast<int32_t>(chaos.positions_y[idx] / _cell_size_fixed);
+            for (int32_t s_idx : _placed_structures) {
+                if (s_idx >= 0 && s_idx < static_cast<int32_t>(_tile_powered.size()) && _tile_powered[s_idx] >= 50) {
+                    int32_t sx = s_idx % _map_width;
+                    int32_t sy = s_idx / _map_width;
+                    int32_t ddx = sx - bx;
+                    int32_t ddy = sy - by;
+                    if (ddx * ddx + ddy * ddy <= 100) {
+                        speed = (speed * 3) / 2;
+                        break;
+                    }
+                }
+            }
+        }
+
         if (b.current_job == 0) { // IDLE
             chaos.velocities_x[idx] = 0;
             chaos.velocities_y[idx] = 0;

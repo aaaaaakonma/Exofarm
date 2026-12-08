@@ -85,6 +85,8 @@ enum class StructureType : uint8_t {
     FARMHOUSE = 11,
     FENCE = 12,
     CHEST = 13,
+    WATER_CISTERN = 14,
+    WIND_TURBINE = 15,
 };
 
 enum class BotType : uint8_t {
@@ -171,6 +173,44 @@ struct TerrainTree {
                max_scale == o.max_scale && seed == o.seed &&
                last_sim_tick == o.last_sim_tick && flags == o.flags &&
                health == o.health && max_health == o.max_health;
+    }
+};
+#pragma pack(pop)
+
+enum class TerrainPropType : uint8_t {
+    BUSH = 0,
+    ROCK = 1,
+};
+
+#pragma pack(push, 1)
+struct TerrainProp {
+    uint32_t id = 0;
+    int32_t  chunk_x = 0;
+    int32_t  chunk_y = 0;
+    int64_t  x = 0;          // World X (16.16)
+    int64_t  z = 0;          // World Z (16.16)
+    int64_t  elevation = 0;  // Ground elevation Y (16.16)
+    int64_t  normal_x = 0;   // Ground normal X (16.16)
+    int64_t  normal_y = ONE; // Ground normal Y (16.16)
+    int64_t  normal_z = 0;   // Ground normal Z (16.16)
+    uint8_t  prop_type = 0;  // 0: Bush, 1: Rock
+    uint8_t  variant = 0;    // 0..2 mesh variant
+    int64_t  scale = ONE;    // 16.16 [0.75..1.35]
+    int64_t  yaw = 0;        // 16.16 radians [0..2*PI]
+    uint64_t seed = 0;
+    uint8_t  flags = 1;      // 1: Alive, 2: Harvested
+    int32_t  health = 50;
+    int32_t  max_health = 50;
+
+    bool is_alive() const { return (flags & 1) != 0 && health > 0; }
+
+    bool operator==(const TerrainProp& o) const {
+        return id == o.id && chunk_x == o.chunk_x && chunk_y == o.chunk_y &&
+               x == o.x && z == o.z && elevation == o.elevation &&
+               normal_x == o.normal_x && normal_y == o.normal_y && normal_z == o.normal_z &&
+               prop_type == o.prop_type && variant == o.variant &&
+               scale == o.scale && yaw == o.yaw && seed == o.seed &&
+               flags == o.flags && health == o.health && max_health == o.max_health;
     }
 };
 #pragma pack(pop)
@@ -385,6 +425,7 @@ struct BisectSnapshot {
     std::vector<Hydrology::RiverBelt>     hydraulic_river_belts;
     std::vector<std::pair<int32_t, int64_t>> pump_extractions;
     std::vector<TerrainTree>              terrain_trees;
+    std::vector<TerrainProp>              terrain_props;
     std::vector<int32_t>                  water_depth;
     std::vector<int32_t>                  water_surface_elev;
     std::vector<uint8_t>                  is_ocean;
@@ -403,12 +444,15 @@ struct BisectSnapshot {
     int64_t                               total_power_capacity = 0;
     int64_t                               solar_power_gen = 0;
     int64_t                               hydro_power_gen = 0;
+    int64_t                               wind_power_gen = 0;
+    std::vector<int32_t>                  water_stored;
 
     // Dynamic Minecraft-style voxel water state
     std::vector<uint8_t>                  voxel_water_level;
     std::vector<int32_t>                  voxel_water_y;
     std::vector<uint8_t>                  voxel_water_source;
     std::vector<int32_t>                  voxel_water_vol;
+    std::vector<int32_t>                  voxel_water_rest_vol;
     std::vector<int32_t>                  voxel_water_ground_y;
     std::vector<uint8_t>                  voxel_water_queued;
     std::vector<size_t>                   voxel_water_active;

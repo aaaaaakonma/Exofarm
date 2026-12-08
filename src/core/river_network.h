@@ -596,7 +596,7 @@ public:
         const int32_t eff_min = std::max(4, min_area);
         const int32_t domain_min = std::min(w, h);
         const int32_t gated_min = (domain_min >= 256)
-            ? std::max(eff_min, (eff_min * domain_min) / 144)
+            ? std::max(eff_min, (eff_min * domain_min) / 256)
             : eff_min;
         const int64_t q_thresh = std::max<int64_t>(4 * ONE, (static_cast<int64_t>(gated_min) * ONE * 3) / 4);
 
@@ -732,7 +732,7 @@ public:
                 }
             }
 
-            // Detect terminal sink lake or extend 1 waypoint to coastline for estuary detection
+            // Detect terminal sink lake or continue terminal coastal reach down to ocean (elevation <= 0)
             uint32_t term_lake_id = 0;
             int64_t term_lake_water_z = 0;
             if (down_reach == 0 && !raw_nodes.empty()) {
@@ -749,18 +749,105 @@ public:
                     }
                 }
 
-                if (term_lake_id == 0 && pts.size() >= 2) {
-                    Vec2Fixed p_end = pts.back();
-                    Vec2Fixed p_prev = pts[pts.size() - 2];
-                    Vec2Fixed tan = (p_end - p_prev).normalized();
-                    if (sample_bed_elev(p_end) > 0 && (tan.x != 0 || tan.y != 0)) {
-                        Vec2Fixed p_probe = p_end + tan * cell_size_fixed;
-                        int32_t gx = std::clamp(static_cast<int32_t>(div_fixed(p_probe.x, cell_size_fixed) >> 16), 0, w - 1);
-                        int32_t gy = std::clamp(static_cast<int32_t>(div_fixed(p_probe.y, cell_size_fixed) >> 16), 0, h - 1);
+                // Follow downstream DAG path past quantized shoreline (hg == 0) into deep ocean (el <= -1.5m)
+                if (term_lake_id == 0 && !pts.empty() && sample_bed_elev(pts.back()) > -(ONE + ONE / 2)) {
+                    std::vector<Vec2Fixed> tail_pts;
+                    std::vector<int64_t> tail_qs;
+                    std::vector<int32_t> tail_raw;
+                    int32_t cur_orig = dag.node_next[end_orig];
+                    bool hit_sea = false;
+                    int32_t steps = 0;
+                    const int64_t deep_sea_z = -(ONE + ONE / 2);
+                    while (cur_orig >= 0 && steps < 64) {
+                        steps++;
+                        Vec2Fixed wpt = dag_to_world(cur_orig);
+                        tail_pts.push_back(wpt);
+                        tail_qs.push_back(std::max<int64_t>(qs.back(), dag.node_Q[cur_orig]));
+                        tail_raw.push_back(-1);
+
+                        int32_t gx = std::clamp(static_cast<int32_t>(div_fixed(wpt.x, cell_size_fixed) >> 16), 0, w - 1);
+                        int32_t gy = std::clamp(static_cast<int32_t>(div_fixed(wpt.y, cell_size_fixed) >> 16), 0, h - 1);
+                        if (elevation[static_cast<size_t>(gy) * w + gx] <= deep_sea_z || sample_bed_elev(wpt) <= deep_sea_z) {
+                            hit_sea = true;
+                            break;
+                        }
                         if (elevation[static_cast<size_t>(gy) * w + gx] <= 0) {
-                            pts.push_back(p_probe);
-                            qs.push_back(qs.back());
-                            kept_raw.push_back(-1);
+                            hit_sea = true;
+                        }
+                        if (dag.node_sink[cur_orig] >= 0) {
+                            auto it_l = tree_node_to_lake_id.find(dag.node_sink[cur_orig]);
+                            if (it_l != tree_node_to_lake_id.end()) {
+                                term_lake_id = it_l->second;
+                                term_lake_water_z = last_equilibrium.node_state[dag.node_sink[cur_orig]].h_eq;
+                            }
+                            break;
+                        }
+                        if (remap[cur_orig] >= 0 && node_to_reach[remap[cur_orig]] != 0) {
+                            down_reach = node_to_reach[remap[cur_orig]];
+                            conf_node = remap[cur_orig];
+                            break;
+                        }
+                        cur_orig = dag.node_next[cur_orig];
+                    }
+
+                    if (hit_sea || term_lake_id != 0 || down_reach != 0) {
+                        for (size_t ti = 0; ti < tail_pts.size(); ++ti) {
+                            if (ti == tail_pts.size() - 1 || (ti % 2 == 0)) {
+                                if ((tail_pts[ti] - pts.back()).length_sq() > 16) {
+                                    pts.push_back(tail_pts[ti]);
+                                    qs.push_back(tail_qs[ti]);
+                                    kept_raw.push_back(tail_raw[ti]);
+                                }
+                            }
+                        }
+                    }
+
+                    // If reach touched sea level (el <= 0) or ended on coastal flat, probe up to 6 cells into hg < 0 ocean
+                    if (term_lake_id == 0 && down_reach == 0 && pts.size() >= 2 && sample_bed_elev(pts.back()) > deep_sea_z) {
+                        Vec2Fixed p_cur = pts.back();
+                        Vec2Fixed p_prev = pts[pts.size() - 2];
+                        Vec2Fixed tan = (p_cur - p_prev).normalized();
+                        std::vector<Vec2Fixed> beach_pts;
+                        bool reached_ocean = (sample_bed_elev(p_cur) <= 0);
+                        for (int bstep = 0; bstep < 6; ++bstep) {
+                            int32_t cgx = std::clamp(static_cast<int32_t>(div_fixed(p_cur.x, cell_size_fixed) >> 16), 0, w - 1);
+                            int32_t cgy = std::clamp(static_cast<int32_t>(div_fixed(p_cur.y, cell_size_fixed) >> 16), 0, h - 1);
+                            int32_t best_nx = -1, best_ny = -1;
+                            int32_t best_el = elevation[static_cast<size_t>(cgy) * w + cgx];
+                            for (int dy = -1; dy <= 1; ++dy) {
+                                for (int dx = -1; dx <= 1; ++dx) {
+                                    if (dx == 0 && dy == 0) continue;
+                                    int32_t nx = cgx + dx, ny = cgy + dy;
+                                    if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                                    int32_t nel = elevation[static_cast<size_t>(ny) * w + nx];
+                                    if (nel < best_el) {
+                                        best_el = nel;
+                                        best_nx = nx;
+                                        best_ny = ny;
+                                    }
+                                }
+                            }
+                            Vec2Fixed p_next = (best_nx >= 0)
+                                ? Vec2Fixed((best_nx * ONE + ONE / 2) * cell_size_fixed / ONE, (best_ny * ONE + ONE / 2) * cell_size_fixed / ONE)
+                                : (p_cur + tan * cell_size_fixed);
+                            beach_pts.push_back(p_next);
+                            int32_t ngx = std::clamp(static_cast<int32_t>(div_fixed(p_next.x, cell_size_fixed) >> 16), 0, w - 1);
+                            int32_t ngy = std::clamp(static_cast<int32_t>(div_fixed(p_next.y, cell_size_fixed) >> 16), 0, h - 1);
+                            int32_t nel = elevation[static_cast<size_t>(ngy) * w + ngx];
+                            if (nel <= 0) reached_ocean = true;
+                            if (nel <= deep_sea_z) {
+                                break;
+                            }
+                            p_cur = p_next;
+                        }
+                        if (reached_ocean) {
+                            for (const auto& bp : beach_pts) {
+                                if ((bp - pts.back()).length_sq() > 16) {
+                                    pts.push_back(bp);
+                                    qs.push_back(qs.back());
+                                    kept_raw.push_back(-1);
+                                }
+                            }
                         }
                     }
                 }

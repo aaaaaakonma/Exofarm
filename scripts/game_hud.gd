@@ -8,6 +8,12 @@ signal tech_tree_requested()
 signal grafting_lab_requested()
 signal pause_requested()
 signal inventory_toggled(is_open: bool)
+signal rest_requested()
+signal contract_ship_requested(contract_slot: int)
+signal shop_buy_requested(shop_id: String)
+signal chest_deposit_all_requested()
+signal chest_withdraw_requested(item_id: int)
+signal modal_closed()
 
 const CROP_NAMES: Dictionary = {1: "Wheat", 2: "Corn", 3: "Soy", 4: "Carrot", 5: "Potato"}
 const WEATHER_NAMES: Array[String] = ["Clear", "Rain", "Acid Rain", "Storm", "Flood"]
@@ -24,7 +30,9 @@ const STRUCTURE_NAMES: Dictionary = {
 	10: "Power Pole",
 	11: "Farmhouse",
 	12: "Wooden Fence",
-	13: "Storage Chest"
+	13: "Storage Chest",
+	14: "Water Cistern",
+	15: "Wind Turbine"
 }
 const SURFACE_SHORT_NAMES: Array[String] = [
 	"Dry Soil",
@@ -40,9 +48,27 @@ const SURFACE_SHORT_NAMES: Array[String] = [
 
 @onready var day_time_lbl: Label = $TelemetryPanel/VBox/DayTimeLabel
 @onready var resources_lbl: Label = $TelemetryPanel/VBox/ResourcesLabel
+@onready var stamina_lbl: Label = $TelemetryPanel/VBox/StaminaRow/StaminaLabel
+@onready var stamina_bar: ProgressBar = $TelemetryPanel/VBox/StaminaRow/StaminaBar
 @onready var active_gear_lbl: Label = $TelemetryPanel/VBox/ActiveGearLabel
 @onready var power_lbl: Label = $TelemetryPanel/VBox/PowerLabel
 @onready var status_lbl: Label = $TelemetryPanel/VBox/StatusLabel
+
+@onready var objective_title_lbl: Label = $ObjectivePanel/VBox/ObjectiveTitle
+@onready var objective_body_lbl: Label = $ObjectivePanel/VBox/ObjectiveBody
+@onready var interact_prompt_lbl: Label = $InteractPromptLabel
+
+@onready var farmhouse_panel: PanelContainer = $FarmhousePanel
+@onready var farmhouse_rest_btn: Button = $FarmhousePanel/VBox/Header/RestButton
+@onready var farmhouse_close_btn: Button = $FarmhousePanel/VBox/Header/CloseButton
+@onready var contracts_list: VBoxContainer = $FarmhousePanel/VBox/ContractsList
+@onready var shop_list: VBoxContainer = $FarmhousePanel/VBox/ShopList
+
+@onready var chest_panel: PanelContainer = $ChestPanel
+@onready var chest_deposit_btn: Button = $ChestPanel/VBox/Header/DepositBlocksButton
+@onready var chest_close_btn: Button = $ChestPanel/VBox/Header/CloseButton
+@onready var chest_summary_lbl: Label = $ChestPanel/VBox/ChestSummaryLabel
+@onready var chest_items_list: VBoxContainer = $ChestPanel/VBox/ChestItemsList
 
 @onready var feedback_lbl: Label = $FeedbackLabel
 @onready var inspector_title_lbl: Label = $TileInspector/VBox/InspectorTitle
@@ -96,6 +122,20 @@ func _ready() -> void:
 		)
 	if pause_btn:
 		pause_btn.pressed.connect(func(): pause_requested.emit())
+	if farmhouse_rest_btn:
+		farmhouse_rest_btn.pressed.connect(func(): rest_requested.emit())
+	if farmhouse_close_btn:
+		farmhouse_close_btn.pressed.connect(func():
+			close_modals()
+			modal_closed.emit()
+		)
+	if chest_deposit_btn:
+		chest_deposit_btn.pressed.connect(func(): chest_deposit_all_requested.emit())
+	if chest_close_btn:
+		chest_close_btn.pressed.connect(func():
+			close_modals()
+			modal_closed.emit()
+		)
 	if inventory_grid:
 		inventory_buttons.clear()
 		for i in range(inventory_grid.get_child_count()):
@@ -177,28 +217,28 @@ func refresh_hotbar(
 	build_kit: int,
 	selected_crop_type: int,
 	kit_structures: Array,
-	active_hybrid_name: String = ""
+	active_hybrid_name: String = "",
+	equipped_block_name: String = ""
 ) -> void:
 	if hotbar_buttons.size() < 10:
 		return
 	var crop_label: String = active_hybrid_name if not active_hybrid_name.is_empty() else str(CROP_NAMES.get(selected_crop_type, "Wheat"))
 	var short_crop: String = crop_label if crop_label.length() <= 10 else (crop_label.substr(0, 9) + "…")
 	var tool_labels: Array[String] = [
-		"[1] Hoe",
+		"[1] Digger",
 		"[2] Water",
-		"[3] %s" % short_crop,
-		"[4] Sickle",
-		"[5] Axe"
+		"[3] Axe/Hmr",
+		"[4] %s" % short_crop
 	]
-	for i in range(5):
+	for i in range(4):
 		var var_name: StringName = &"GoldButton" if i == selected_slot else &"OutlineButton"
 		var mod := Color(1.0, 1.0, 1.0) if i == selected_slot else Color(0.88, 0.90, 0.86)
 		_set_button_state(hotbar_buttons[i], tool_labels[i], false, var_name, mod)
 
 	var kit_list: Array = kit_structures[clampi(build_kit, 0, maxi(0, kit_structures.size() - 1))] if not kit_structures.is_empty() else []
 	for i in range(5):
-		var key_num: int = (6 + i) % 10
-		var slot_idx: int = 5 + i
+		var key_num: int = 5 + i
+		var slot_idx: int = 4 + i
 		var btn := hotbar_buttons[slot_idx]
 		var var_name: StringName = &"GoldButton" if slot_idx == selected_slot else &"OutlineButton"
 		var mod := Color(1.0, 1.0, 1.0) if slot_idx == selected_slot else Color(0.88, 0.90, 0.86)
@@ -207,8 +247,13 @@ func refresh_hotbar(
 		else:
 			_set_button_state(btn, "[%d] ---" % key_num, true, var_name, mod)
 
+	var block_lbl := "[0] %s" % (equipped_block_name if not equipped_block_name.is_empty() else "Block")
+	var block_var: StringName = &"GoldButton" if selected_slot == 9 else &"OutlineButton"
+	var block_mod := Color(1.0, 1.0, 1.0) if selected_slot == 9 else Color(0.88, 0.90, 0.86)
+	_set_button_state(hotbar_buttons[9], block_lbl, false, block_var, block_mod)
+
 	if kit_toggle_btn:
-		var kit_names := ["Irrigation", "Power & Bridge", "Homestead"]
+		var kit_names := ["Irrigation", "Power Grid", "Homestead"]
 		var kit_txt := "[B] Kit: %s" % kit_names[clampi(build_kit, 0, kit_names.size() - 1)]
 		if kit_toggle_btn.text != kit_txt:
 			kit_toggle_btn.text = kit_txt
@@ -229,7 +274,10 @@ func update_gameplay_status(
 	research_points: int,
 	active_tool_label: String,
 	active_crop_label: String,
-	status_text: String = ""
+	status_text: String = "",
+	credits: int = 0,
+	stamina: float = 100.0,
+	max_stamina: float = 100.0
 ) -> void:
 	var total_mins: int = int(time_of_day * 24.0 * 60.0) % 1440
 	var hh: int = total_mins / 60
@@ -240,14 +288,23 @@ func update_gameplay_status(
 	var total_crops: int = 0
 	for k in [1, 2, 3, 4, 5]:
 		total_crops += int(harvested_crops.get(k, 0))
-	_set_label_text(resources_lbl, "Wood: %d | Crops: %d | RP: %d" % [wood_count, total_crops, research_points])
-	_set_label_text(active_gear_lbl, "Tool: %s | Crop: %s" % [active_tool_label, active_crop_label])
+	_set_label_text(resources_lbl, "Wood: %d | Crops: %d | Cr: %d | RP: %d" % [wood_count, total_crops, credits, research_points])
+	_set_label_text(active_gear_lbl, "Tool: %s | Seed: %s" % [active_tool_label, active_crop_label])
+
+	if stamina_lbl:
+		_set_label_text(stamina_lbl, "Stamina: %.0f/%.0f" % [stamina, max_stamina])
+	if stamina_bar:
+		stamina_bar.max_value = maxf(1.0, max_stamina)
+		stamina_bar.value = clampf(stamina, 0.0, max_stamina)
 
 	if power_lbl:
 		_set_label_text(
 			power_lbl,
-			"Power: +%.0fW / -%.0fW | Batt: %.0f/%.0fWh" % [
+			"Power: +%.0fW (S:%.0f H:%.0f W:%.0f) / -%.0fW | Batt: %.0f/%.0fWh" % [
 				float(power_summary.get("total_gen", 0.0)),
+				float(power_summary.get("solar_gen", 0.0)),
+				float(power_summary.get("hydro_gen", 0.0)),
+				float(power_summary.get("wind_gen", 0.0)),
 				float(power_summary.get("total_demand", 0.0)),
 				float(power_summary.get("total_stored", 0.0)),
 				float(power_summary.get("total_capacity", 0.0))
@@ -315,10 +372,14 @@ func update_inspector(targeted_tile: Vector2i, info: Dictionary) -> void:
 			var pstor: float = float(info.get("power_stored", 0.0))
 			var pcap: float = float(info.get("power_capacity", 3600.0))
 			var gid: int = int(info.get("power_grid_id", -1))
-			if s_type in [7, 8]:
+			if s_type in [7, 8, 15]:
 				struct_line = "%s: +%.1f W | Grid #%d" % [sname, pgen, gid]
 			elif s_type == 9:
 				struct_line = "%s: %.0f / %.0f Wh | Grid #%d" % [sname, pstor, pcap, gid]
+			elif s_type == 14:
+				var wstor: float = float(info.get("water_stored", 0.0))
+				var wcap: float = float(info.get("water_capacity", 100.0))
+				struct_line = "%s: %.0f/%.0f | Pressure: %.0f" % [sname, wstor, wcap, wp]
 			elif s_type in [2, 4, 5]:
 				var status_txt := "ACTIVE" if (wp > 0.0 and pwr >= 50) else ("NO POWER" if pwr < 50 else "NO WATER")
 				struct_line = "%s [%s] | Water: %.0f | Power: %d%%" % [sname, status_txt, wp, pwr]
@@ -359,15 +420,127 @@ func refresh_inventory(slots: Array) -> void:
 	for i in range(inventory_buttons.size()):
 		var btn := inventory_buttons[i]
 		var txt := ""
+		var tip := ""
+		var occupied := false
 		if i < slots.size():
 			var s: Dictionary = slots[i]
 			var item_id := int(s.get("item_id", 0))
 			var count := int(s.get("count", 0))
 			var item_name := str(s.get("name", ""))
 			if item_id > 0 and count > 0:
+				occupied = true
 				txt = "%s\nx%d" % [item_name, count]
-		var mod := Color(1.0, 0.9, 0.5, 1.0) if i == selected_inv_slot else Color(1.0, 1.0, 1.0, 1.0)
+				var is_block := bool(s.get("is_block", item_id > 1000 and item_id <= 1015))
+				tip = "%s (x%d) — %s" % [item_name, count, "Click to equip in [0]" if is_block else "Click to move/swap"]
+		var mod := Color(1.0, 0.9, 0.5, 1.0) if i == selected_inv_slot else (Color(1.0, 1.0, 1.0, 1.0) if occupied else Color(0.75, 0.80, 0.76, 0.55))
 		if btn.text != txt:
 			btn.text = txt
+		if btn.tooltip_text != tip:
+			btn.tooltip_text = tip
 		if btn.modulate != mod:
 			btn.modulate = mod
+
+
+func update_objective(title: String, body: String) -> void:
+	_set_label_text(objective_title_lbl, title)
+	_set_label_text(objective_body_lbl, body)
+
+
+func set_interact_prompt(prompt_text: String) -> void:
+	if not interact_prompt_lbl:
+		return
+	var vis := not prompt_text.is_empty()
+	_set_control_visible(interact_prompt_lbl, vis)
+	if vis:
+		_set_label_text(interact_prompt_lbl, prompt_text)
+
+
+func is_modal_open() -> bool:
+	return (farmhouse_panel != null and farmhouse_panel.visible) or (chest_panel != null and chest_panel.visible)
+
+
+func close_modals() -> void:
+	_set_control_visible(farmhouse_panel, false)
+	_set_control_visible(chest_panel, false)
+
+
+func open_farmhouse(contracts: Array, shop_items: Array, credits: int, get_have_count: Callable) -> void:
+	if not farmhouse_panel:
+		return
+	_set_control_visible(chest_panel, false)
+	_set_control_visible(farmhouse_panel, true)
+
+	for ch in contracts_list.get_children():
+		ch.queue_free()
+	if contracts.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "All daily contracts shipped! Rest until dawn for new orders."
+		contracts_list.add_child(empty_lbl)
+	else:
+		for c in contracts:
+			var row := HBoxContainer.new()
+			var lbl := Label.new()
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var have: int = int(get_have_count.call(c))
+			var need: int = int(c.get("amount", 1))
+			lbl.text = "%s: %s (%d/%d) -> +%d Cr, +%d RP" % [
+				str(c.get("title", "Contract")),
+				str(c.get("item_name", "Item")),
+				have, need,
+				int(c.get("credits", 0)),
+				int(c.get("rp", 0))
+			]
+			var btn := Button.new()
+			btn.text = "Ship"
+			btn.custom_minimum_size = Vector2(72, 28)
+			btn.disabled = have < need
+			var slot_idx := int(c.get("slot", 0))
+			btn.pressed.connect(func(): contract_ship_requested.emit(slot_idx))
+			row.add_child(lbl)
+			row.add_child(btn)
+			contracts_list.add_child(row)
+
+	for ch in shop_list.get_children():
+		ch.queue_free()
+	for s in shop_items:
+		var row := HBoxContainer.new()
+		var lbl := Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cost: int = int(s.get("cost", 0))
+		lbl.text = "%s — %d Cr" % [str(s.get("name", "Supply")), cost]
+		var btn := Button.new()
+		btn.text = "Buy"
+		btn.custom_minimum_size = Vector2(72, 28)
+		btn.disabled = credits < cost
+		var sid := str(s.get("id", ""))
+		btn.pressed.connect(func(): shop_buy_requested.emit(sid))
+		row.add_child(lbl)
+		row.add_child(btn)
+		shop_list.add_child(row)
+
+
+func open_chest(chest_items: Array) -> void:
+	if not chest_panel:
+		return
+	_set_control_visible(farmhouse_panel, false)
+	_set_control_visible(chest_panel, true)
+
+	for ch in chest_items_list.get_children():
+		ch.queue_free()
+	if chest_items.is_empty():
+		_set_label_text(chest_summary_lbl, "Chest is empty. Store blocks from your bag to keep inventory clear.")
+	else:
+		_set_label_text(chest_summary_lbl, "Stored items (%d stack types):" % chest_items.size())
+		for entry in chest_items:
+			var row := HBoxContainer.new()
+			var lbl := Label.new()
+			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lbl.text = "%s x%d" % [str(entry.get("name", "Item")), int(entry.get("count", 0))]
+			var btn := Button.new()
+			btn.text = "Take"
+			btn.custom_minimum_size = Vector2(72, 28)
+			var iid := int(entry.get("item_id", 0))
+			btn.pressed.connect(func(): chest_withdraw_requested.emit(iid))
+			row.add_child(lbl)
+			row.add_child(btn)
+			chest_items_list.add_child(row)

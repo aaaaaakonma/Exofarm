@@ -6,6 +6,8 @@ class_name FarmVisuals
 # Animated Sprinklers, Hydro Turbines, Solar Panels, Batteries & Power Grid
 # ----------------------------------------------------------------------
 
+const VoxelBlockMaterialsScript = preload("res://scripts/voxel_block_materials.gd")
+
 const SOLAR_LEVEL_COUNT: int = 5
 const BATTERY_LEVEL_COUNT: int = 9
 
@@ -25,6 +27,12 @@ var structures_root: Node3D
 var power_lines_inst: MeshInstance3D
 var power_lines_mesh: ImmediateMesh
 var power_lines_mat: StandardMaterial3D
+var preview_inst: MeshInstance3D
+var preview_mesh: ImmediateMesh
+var utility_overlay_inst: MeshInstance3D
+var utility_overlay_mesh: ImmediateMesh
+var utility_overlay_enabled: bool = false
+var _last_height_sampler: Callable
 
 var tilled_nodes: Dictionary = {}    # int(idx) -> Dictionary {node, base_mesh, is_wet, gen}
 var crop_nodes: Dictionary = {}      # int(idx) -> Dictionary {node, type, ...}
@@ -139,6 +147,19 @@ func _ready() -> void:
 	power_lines_inst.material_override = power_lines_mat
 	add_child(power_lines_inst)
 
+	preview_mesh = ImmediateMesh.new()
+	preview_inst = MeshInstance3D.new()
+	preview_inst.mesh = preview_mesh
+	preview_inst.material_override = power_lines_mat
+	add_child(preview_inst)
+
+	utility_overlay_mesh = ImmediateMesh.new()
+	utility_overlay_inst = MeshInstance3D.new()
+	utility_overlay_inst.mesh = utility_overlay_mesh
+	utility_overlay_inst.material_override = power_lines_mat
+	utility_overlay_inst.visible = false
+	add_child(utility_overlay_inst)
+
 	_init_materials()
 	_init_shared_meshes()
 	_rebuild_cell_sized_meshes()
@@ -165,16 +186,21 @@ func _collect_meshes(node: Node, out: Array) -> void:
 		_collect_meshes(child, out)
 
 func _init_materials() -> void:
+	var furrow_tex := VoxelBlockMaterialsScript.load_texture(VoxelBlockMaterialsScript.FURROW_TEXTURE_PATH)
+
 	mat_tilled_dry = StandardMaterial3D.new()
-	mat_tilled_dry.albedo_color = Color(0.38, 0.24, 0.14)
+	mat_tilled_dry.albedo_texture = furrow_tex
+	mat_tilled_dry.albedo_color = Color(1.0, 1.0, 1.0) if furrow_tex else Color(0.38, 0.24, 0.14)
 	mat_tilled_dry.roughness = 0.92
 
 	mat_tilled_wet = StandardMaterial3D.new()
-	mat_tilled_wet.albedo_color = Color(0.18, 0.11, 0.06)
+	mat_tilled_wet.albedo_texture = furrow_tex
+	mat_tilled_wet.albedo_color = Color(0.55, 0.48, 0.42) if furrow_tex else Color(0.18, 0.11, 0.06)
 	mat_tilled_wet.roughness = 0.45
 
 	mat_furrow_ridge = StandardMaterial3D.new()
-	mat_furrow_ridge.albedo_color = Color(0.28, 0.17, 0.09)
+	mat_furrow_ridge.albedo_texture = furrow_tex
+	mat_furrow_ridge.albedo_color = Color(0.86, 0.80, 0.75) if furrow_tex else Color(0.28, 0.17, 0.09)
 	mat_furrow_ridge.roughness = 0.85
 
 	mat_wood = StandardMaterial3D.new()
@@ -374,10 +400,12 @@ func clear_all() -> void:
 func sync_from_bridge(bridge: Node, height_sampler: Callable) -> void:
 	if not bridge or map_width <= 0:
 		return
-
+	_last_height_sampler = height_sampler
 	_sync_tilled_soil(bridge, height_sampler)
 	_sync_crops(bridge, height_sampler)
 	_sync_structures(bridge, height_sampler)
+	if utility_overlay_enabled:
+		_rebuild_utility_overlay()
 
 func _sync_tilled_soil(bridge: Node, height_sampler: Callable) -> void:
 	_tilled_sync_gen += 1
@@ -474,6 +502,7 @@ func _sample_tile_point_and_normal(surf: Dictionary, u: float, v: float) -> Dict
 func _append_conformed_slab(
 	verts: PackedVector3Array,
 	norms: PackedVector3Array,
+	uvs: PackedVector2Array,
 	indices: PackedInt32Array,
 	surf: Dictionary,
 	u0: float, v0: float, u1: float, v1: float,
@@ -487,6 +516,7 @@ func _append_conformed_slab(
 
 	verts.resize(base_v + grid_count * 2)
 	norms.resize(base_v + grid_count * 2)
+	uvs.resize(base_v + grid_count * 2)
 
 	for iv in range(rows):
 		var v := lerpf(v0, v1, float(iv) / float(segs_v))
@@ -501,6 +531,8 @@ func _append_conformed_slab(
 			verts[idx_bot] = p + n * bot_off
 			norms[idx_top] = n
 			norms[idx_bot] = n
+			uvs[idx_top] = Vector2(u, v)
+			uvs[idx_bot] = Vector2(u, v)
 
 	var new_indices: Array[int] = []
 	for iv in range(segs_v):
@@ -565,12 +597,14 @@ func _create_tilled_mesh(tx: int, ty: int, height_sampler: Callable, is_wet: boo
 	var base_mesh := ArrayMesh.new()
 	var b_verts := PackedVector3Array()
 	var b_norms := PackedVector3Array()
+	var b_uvs := PackedVector2Array()
 	var b_indices := PackedInt32Array()
-	_append_conformed_slab(b_verts, b_norms, b_indices, surf, 0.05, 0.05, 0.95, 0.95, -0.01, 0.045, 2, 2)
+	_append_conformed_slab(b_verts, b_norms, b_uvs, b_indices, surf, 0.05, 0.05, 0.95, 0.95, -0.01, 0.045, 2, 2)
 	var b_arrays := []
 	b_arrays.resize(Mesh.ARRAY_MAX)
 	b_arrays[Mesh.ARRAY_VERTEX] = b_verts
 	b_arrays[Mesh.ARRAY_NORMAL] = b_norms
+	b_arrays[Mesh.ARRAY_TEX_UV] = b_uvs
 	b_arrays[Mesh.ARRAY_INDEX] = b_indices
 	base_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b_arrays)
 	base.mesh = base_mesh
@@ -582,14 +616,16 @@ func _create_tilled_mesh(tx: int, ty: int, height_sampler: Callable, is_wet: boo
 	var ridges_mesh := ArrayMesh.new()
 	var r_verts := PackedVector3Array()
 	var r_norms := PackedVector3Array()
+	var r_uvs := PackedVector2Array()
 	var r_indices := PackedInt32Array()
 	for r in [-1, 0, 1]:
 		var vc := 0.5 + float(r) * 0.25
-		_append_conformed_slab(r_verts, r_norms, r_indices, surf, 0.09, vc - 0.08, 0.91, vc + 0.08, 0.04, 0.09, 4, 2)
+		_append_conformed_slab(r_verts, r_norms, r_uvs, r_indices, surf, 0.09, vc - 0.08, 0.91, vc + 0.08, 0.04, 0.09, 4, 2)
 	var r_arrays := []
 	r_arrays.resize(Mesh.ARRAY_MAX)
 	r_arrays[Mesh.ARRAY_VERTEX] = r_verts
 	r_arrays[Mesh.ARRAY_NORMAL] = r_norms
+	r_arrays[Mesh.ARRAY_TEX_UV] = r_uvs
 	r_arrays[Mesh.ARRAY_INDEX] = r_indices
 	ridges_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r_arrays)
 	ridges_inst.mesh = ridges_mesh
@@ -797,7 +833,9 @@ func _create_crop_node(tx: int, ty: int, ctype: int, height_sampler: Callable) -
 				fruit_meshes.append(c_prop)
 	elif ctype == 5:
 		# Potato: leafy potato bushes + potato tubers on soil when mature
-		is_glb = true
+		# potato_plant.glb has untextured white materials, so apply crop foliage materials.
+		is_glb = false
+		mature_mat = mat_crop_green
 		var offsets = [Vector2(-0.28, -0.22), Vector2(0.28, -0.20), Vector2(0.0, 0.26)]
 		for i in range(offsets.size()):
 			var pivot: Node3D = make_plant_pivot.call(offsets[i])
@@ -851,7 +889,7 @@ func _create_crop_node(tx: int, ty: int, ctype: int, height_sampler: Callable) -
 	return out
 
 static func _is_power_structure(stype: int) -> bool:
-	return stype == 2 or stype == 4 or stype == 5 or stype == 7 or stype == 8 or stype == 9 or stype == 10
+	return stype == 2 or stype == 4 or stype == 5 or stype == 7 or stype == 8 or stype == 9 or stype == 10 or stype == 15
 
 func _sync_structures(bridge: Node, height_sampler: Callable) -> void:
 	var structs: Array = bridge.get_placed_structures()
@@ -866,6 +904,7 @@ func _sync_structures(bridge: Node, height_sampler: Callable) -> void:
 		var stype: int = int(s["type"])
 		var idx: int = ty * map_width + tx
 		var pressure: float = float(s["water_pressure"])
+		var w_stored: float = float(s.get("water_stored", 0.0))
 		var powered: int = int(s["powered"])
 		var p_gen: float = float(s["power_gen"])
 		var p_stored: float = float(s["power_stored"])
@@ -888,6 +927,9 @@ func _sync_structures(bridge: Node, height_sampler: Callable) -> void:
 		if int(info["gen"]) != _struct_sync_gen:
 			seen_count += 1
 		info["gen"] = _struct_sync_gen
+		info["water_pressure"] = pressure
+		info["water_stored"] = w_stored
+		info["powered"] = powered
 
 		var force_init: bool = bool(info["needs_init"])
 		var is_powered: bool = powered >= 50
@@ -963,6 +1005,19 @@ func _sync_structures(bridge: Node, height_sampler: Callable) -> void:
 				info["last_vis_state"] = col_lvl
 				if bar and col_lvl >= 0 and col_lvl < mat_battery_levels.size():
 					bar.material_override = mat_battery_levels[col_lvl]
+		elif stype == 14: # WATER_CISTERN
+			var wpct: float = clampf(w_stored / 100.0, 0.0, 1.0)
+			var wbar := info.get("aux_part", null) as MeshInstance3D
+			var wstep: int = int(round(wpct * 25.0))
+			if force_init or wstep != int(info["last_fill_step"]):
+				info["last_fill_step"] = wstep
+				if wbar:
+					var ws_y: float = maxf(0.05, wpct)
+					wbar.scale.y = ws_y
+					wbar.position.y = 0.28 + (1.0 * ws_y) * 0.5
+		elif stype == 15: # WIND_TURBINE
+			info["active"] = p_gen > 0.1
+			info["power_gen"] = p_gen
 
 		info["needs_init"] = false
 
@@ -1074,6 +1129,119 @@ func _process(delta: float) -> void:
 		elif stype == 8: # Hydro turbine paddlewheel
 			var p_gen: float = float(info.get("power_gen", 35.0))
 			anim_part.rotate_x(delta * (2.0 + p_gen * 0.06))
+		elif stype == 15: # Wind turbine rotor
+			var w_gen: float = float(info.get("power_gen", 25.0))
+			anim_part.rotate_z(delta * (2.0 + w_gen * 0.08))
+
+
+func _draw_circle_ring(imm: ImmediateMesh, center: Vector3, radius: float, col: Color, segs: int = 24) -> void:
+	for i in range(segs):
+		var a0: float = float(i) / float(segs) * TAU
+		var a1: float = float(i + 1) / float(segs) * TAU
+		imm.surface_set_color(col)
+		imm.surface_add_vertex(center + Vector3(cos(a0) * radius, 0.0, sin(a0) * radius))
+		imm.surface_set_color(col)
+		imm.surface_add_vertex(center + Vector3(cos(a1) * radius, 0.0, sin(a1) * radius))
+
+
+func update_placement_preview(tile: Vector2i, stype: int, height_sampler: Callable) -> void:
+	if not preview_mesh:
+		return
+	preview_mesh.clear_surfaces()
+	if tile.x < 0 or tile.y < 0 or stype <= 0:
+		return
+
+	var wx: float = (tile.x + 0.5) * cell_size
+	var wz: float = (tile.y + 0.5) * cell_size
+	var wy: float = float(height_sampler.call(wx, wz)) + 0.18
+	var center := Vector3(wx, wy, wz)
+
+	var ring_radius := 0.0
+	var ring_col := Color(0.35, 0.85, 1.0, 0.85)
+	if stype == 4: # SPRINKLER_SMALL
+		ring_radius = cell_size * 1.5
+	elif stype == 5: # SPRINKLER_PIVOT
+		ring_radius = cell_size * 3.0
+	elif stype in [1, 2, 3, 14]: # WELL, PUMP, CHANNEL, WATER_CISTERN
+		ring_radius = cell_size * 1.15
+
+	var has_lines := false
+	if ring_radius > 0.0:
+		preview_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+		has_lines = true
+		_draw_circle_ring(preview_mesh, center, ring_radius, ring_col, 28)
+
+	if _is_power_structure(stype):
+		var my_pos := center + Vector3(0.0, 1.6, 0.0)
+		for info in structure_nodes.values():
+			var ntype: int = int(info["type"])
+			if not _is_power_structure(ntype):
+				continue
+			var nx: int = int(info["x"])
+			var ny: int = int(info["y"])
+			var max_r: int = 14 if (stype == 10 or ntype == 10) else 10
+			var ddx: int = nx - tile.x
+			var ddy: int = ny - tile.y
+			if ddx * ddx + ddy * ddy <= max_r * max_r:
+				if not has_lines:
+					preview_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+					has_lines = true
+				var nnode: Node3D = info["node"]
+				if is_instance_valid(nnode):
+					var link_col := Color(0.3, 1.0, 0.85, 0.9)
+					preview_mesh.surface_set_color(link_col)
+					preview_mesh.surface_add_vertex(my_pos)
+					preview_mesh.surface_set_color(link_col)
+					preview_mesh.surface_add_vertex(nnode.position + Vector3(0.0, 1.8, 0.0))
+
+	if has_lines:
+		preview_mesh.surface_end()
+
+
+func set_utility_overlay_enabled(enabled: bool) -> void:
+	utility_overlay_enabled = enabled
+	if utility_overlay_inst:
+		utility_overlay_inst.visible = enabled
+	if enabled:
+		_rebuild_utility_overlay()
+	elif utility_overlay_mesh:
+		utility_overlay_mesh.clear_surfaces()
+
+
+func _rebuild_utility_overlay() -> void:
+	if not utility_overlay_mesh:
+		return
+	utility_overlay_mesh.clear_surfaces()
+	if not utility_overlay_enabled or structure_nodes.is_empty():
+		return
+
+	var has_lines := false
+	for info in structure_nodes.values():
+		var stype: int = int(info["type"])
+		var node: Node3D = info["node"]
+		if not is_instance_valid(node):
+			continue
+		var pos: Vector3 = node.position + Vector3(0.0, 0.22, 0.0)
+
+		if stype in [1, 2, 3, 4, 5, 14]: # Water structures
+			var p: float = float(info.get("water_pressure", 0.0))
+			var wcol := Color(0.2, 0.78, 1.0, 0.95) if p > 0.0 else Color(1.0, 0.28, 0.22, 0.9)
+			var rad: float = cell_size * (3.0 if stype == 5 else (1.5 if stype == 4 else 0.75))
+			if not has_lines:
+				utility_overlay_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+				has_lines = true
+			_draw_circle_ring(utility_overlay_mesh, pos, rad, wcol, 24)
+
+		if _is_power_structure(stype):
+			var pwr: int = int(info.get("powered", 0))
+			var pcol := Color(0.28, 0.96, 0.45, 0.95) if pwr >= 80 else (Color(1.0, 0.75, 0.22, 0.95) if pwr >= 40 else Color(1.0, 0.28, 0.22, 0.95))
+			if not has_lines:
+				utility_overlay_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+				has_lines = true
+			_draw_circle_ring(utility_overlay_mesh, pos + Vector3(0.0, 0.06, 0.0), cell_size * 0.55, pcol, 16)
+
+	if has_lines:
+		utility_overlay_mesh.surface_end()
 
 func _make_status_mat(col: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -1347,6 +1515,7 @@ func _create_structure_node(tx: int, ty: int, stype: int, height_sampler: Callab
 		11: # FARMHOUSE
 			var house_model := _spawn_model("farmhouse")
 			if house_model:
+				house_model.scale = Vector3(1.5, 1.5, 1.5)
 				root.add_child(house_model)
 
 		12: # FENCE
@@ -1358,5 +1527,69 @@ func _create_structure_node(tx: int, ty: int, stype: int, height_sampler: Callab
 			var chest_model := _spawn_model("chest")
 			if chest_model:
 				root.add_child(chest_model)
+
+		14: # WATER_CISTERN
+			var base := MeshInstance3D.new()
+			var base_box := BoxMesh.new()
+			base_box.size = Vector3(1.2, 0.25, 1.2)
+			base.mesh = base_box
+			base.position = Vector3(0, 0.125, 0)
+			base.material_override = mat_stone
+			root.add_child(base)
+
+			var tank := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.52
+			cyl.bottom_radius = 0.55
+			cyl.height = 1.25
+			tank.mesh = cyl
+			tank.position = Vector3(0, 0.875, 0)
+			tank.material_override = mat_wood
+			root.add_child(tank)
+
+			var gauge := MeshInstance3D.new()
+			var gbox := BoxMesh.new()
+			gbox.size = Vector3(0.14, 1.0, 0.14)
+			gauge.mesh = gbox
+			gauge.position = Vector3(0, 0.78, 0.52)
+			gauge.material_override = mat_water_active
+			root.add_child(gauge)
+			entry["aux_part"] = gauge
+
+		15: # WIND_TURBINE
+			var mast := MeshInstance3D.new()
+			var mcyl := CylinderMesh.new()
+			mcyl.top_radius = 0.10
+			mcyl.bottom_radius = 0.18
+			mcyl.height = 2.8
+			mast.mesh = mcyl
+			mast.position = Vector3(0, 1.4, 0)
+			mast.material_override = mat_metal
+			root.add_child(mast)
+
+			var nacelle := MeshInstance3D.new()
+			var nbox := BoxMesh.new()
+			nbox.size = Vector3(0.32, 0.28, 0.55)
+			nacelle.mesh = nbox
+			nacelle.position = Vector3(0, 2.8, 0)
+			nacelle.material_override = mat_metal
+			root.add_child(nacelle)
+
+			var rotor_pivot := Node3D.new()
+			rotor_pivot.position = Vector3(0, 2.8, 0.30)
+			root.add_child(rotor_pivot)
+			entry["anim_part"] = rotor_pivot
+
+			for b_i in range(3):
+				var blade_holder := Node3D.new()
+				blade_holder.rotation_degrees = Vector3(0, 0, b_i * 120.0)
+				var blade := MeshInstance3D.new()
+				var bbox := BoxMesh.new()
+				bbox.size = Vector3(0.14, 1.05, 0.04)
+				blade.mesh = bbox
+				blade.position = Vector3(0, 0.52, 0)
+				blade.material_override = mat_wood
+				blade_holder.add_child(blade)
+				rotor_pivot.add_child(blade_holder)
 
 	return entry

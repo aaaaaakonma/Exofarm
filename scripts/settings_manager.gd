@@ -11,12 +11,14 @@ const RESOLUTIONS: Array[Vector2i] = [
 ]
 
 const QUALITY_LABELS: Array[String] = ["Low", "Medium", "High", "Ultra"]
+const RENDER_DISTANCE_LABELS: Array[String] = ["Near", "Normal", "Far", "Ultra"]
 const AUTOSAVE_INTERVALS: Array[int] = [0, 300, 600, 900] # Off, 5m, 10m, 15m
 
 static func get_defaults() -> Dictionary:
 	return {
 		"resolution_index": 2, # 1920 x 1080
 		"graphics_quality": 2, # High
+		"render_distance": 1, # Normal
 		"fullscreen": true,
 		"vsync": true,
 		"master_volume": 0.85,
@@ -48,17 +50,20 @@ static func save_settings(data: Dictionary) -> void:
 static func apply_settings(data: Dictionary, tree: SceneTree = null) -> void:
 	var vsync_enabled: bool = bool(data.get("vsync", true))
 	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_vsync_mode(
-			DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED
-		)
+		var target_vsync := DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED
+		if DisplayServer.window_get_vsync_mode() != target_vsync:
+			DisplayServer.window_set_vsync_mode(target_vsync)
 		var is_fullscreen: bool = bool(data.get("fullscreen", true))
 		if is_fullscreen:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		else:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			var res_idx: int = clampi(int(data.get("resolution_index", 2)), 0, RESOLUTIONS.size() - 1)
 			var res: Vector2i = RESOLUTIONS[res_idx]
-			DisplayServer.window_set_size(res)
+			if DisplayServer.window_get_size() != res:
+				DisplayServer.window_set_size(res)
 
 	var muted: bool = bool(data.get("muted", false))
 	var master_vol: float = clampf(float(data.get("master_volume", 0.85)), 0.0, 1.0)
@@ -71,19 +76,25 @@ static func apply_settings(data: Dictionary, tree: SceneTree = null) -> void:
 	if tree and tree.root:
 		var quality: int = clampi(int(data.get("graphics_quality", 2)), 0, 3)
 		var vp: Viewport = tree.root
+		var target_msaa: Viewport.MSAA = Viewport.MSAA_4X
+		var target_scale: float = 1.0
 		match quality:
 			0:
-				vp.msaa_3d = Viewport.MSAA_DISABLED
-				vp.scaling_3d_scale = 0.75
+				target_msaa = Viewport.MSAA_DISABLED
+				target_scale = 0.75
 			1:
-				vp.msaa_3d = Viewport.MSAA_2X
-				vp.scaling_3d_scale = 0.9
+				target_msaa = Viewport.MSAA_2X
+				target_scale = 0.9
 			2:
-				vp.msaa_3d = Viewport.MSAA_4X
-				vp.scaling_3d_scale = 1.0
+				target_msaa = Viewport.MSAA_4X
+				target_scale = 1.0
 			3:
-				vp.msaa_3d = Viewport.MSAA_8X
-				vp.scaling_3d_scale = 1.0
+				target_msaa = Viewport.MSAA_8X
+				target_scale = 1.0
+		if vp.msaa_3d != target_msaa:
+			vp.msaa_3d = target_msaa
+		if not is_equal_approx(vp.scaling_3d_scale, target_scale):
+			vp.scaling_3d_scale = target_scale
 
 
 static func _apply_bus_volume(bus_candidates: Array[String], linear_vol: float, muted: bool) -> void:

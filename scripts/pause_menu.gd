@@ -35,7 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func update_session_footer(world_name: String, sim_tick: int, time_of_day: float) -> void:
 	world_lbl.text = "WORLD: %s" % world_name.to_upper()
-	var day_num: int = (sim_tick / 7200) + 1
+	var day_num: int = (sim_tick / 32768) + 1
 	var total_mins: int = int(time_of_day * 24.0 * 60.0) % 1440
 	var hh: int = total_mins / 60
 	var mm: int = total_mins % 60

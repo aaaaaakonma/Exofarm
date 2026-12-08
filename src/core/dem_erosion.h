@@ -1148,7 +1148,7 @@ struct StagedErosionConfig {
     int64_t stream_power_m = 32768LL;   // 0.50 * ONE area exponent (m/n = 0.5)
     int32_t coupled_epochs = 5;
     int32_t dag_subgrid_scale = 2;
-    int64_t aridity_k = ONE / 2;
+    int64_t aridity_k = ONE / 6;
     int64_t brune_c = ONE;
     int64_t micropit_depth_thresh = 2 * ONE;
     int32_t coastal_iterations = 12;
@@ -1708,7 +1708,7 @@ inline void apply_dag_stream_power_erosion(
     const int32_t eff_min = std::max(4, cfg.river_min_area);
     const int32_t domain_min = std::min(w, h);
     const int32_t gated_min = (domain_min >= 256)
-        ? std::max(eff_min, (eff_min * domain_min) / 144)
+        ? std::max(eff_min, (eff_min * domain_min) / 256)
         : eff_min;
     const int64_t q_thresh = std::max<int64_t>(4 * ONE, (static_cast<int64_t>(gated_min) * ONE * 3) / 4);
 

@@ -22,12 +22,32 @@ enum NodeState {
 var _style_researched: StyleBoxFlat
 var _style_available: StyleBoxFlat
 var _style_locked: StyleBoxFlat
-var _style_selected_ring: StyleBoxFlat
+var _style_researched_sel: StyleBoxFlat
+var _style_available_sel: StyleBoxFlat
+var _style_locked_sel: StyleBoxFlat
+var _code_style_researched: StyleBoxFlat
+var _code_style_available: StyleBoxFlat
+var _code_style_locked: StyleBoxFlat
 
 
 func _ready() -> void:
 	_build_styles()
 	hit_btn.pressed.connect(func(): node_selected.emit(tech_id))
+
+
+func _make_selected_variant(base: StyleBoxFlat) -> StyleBoxFlat:
+	var sel := base.duplicate() as StyleBoxFlat
+	sel.bg_color = sel.bg_color.lightened(0.12)
+	sel.set_border_width_all(3)
+	sel.border_color = Color("#F5EFC8")
+	return sel
+
+
+func _make_code_style(bg: Color) -> StyleBoxFlat:
+	var cs := StyleBoxFlat.new()
+	cs.bg_color = bg
+	cs.set_corner_radius_all(6)
+	return cs
 
 
 func _build_styles() -> void:
@@ -70,6 +90,14 @@ func _build_styles() -> void:
 	_style_locked.content_margin_top = 10
 	_style_locked.content_margin_bottom = 10
 
+	_style_researched_sel = _make_selected_variant(_style_researched)
+	_style_available_sel = _make_selected_variant(_style_available)
+	_style_locked_sel = _make_selected_variant(_style_locked)
+
+	_code_style_researched = _make_code_style(Color("#CFD6AE"))
+	_code_style_available = _make_code_style(Color("#E5CE9E"))
+	_code_style_locked = _make_code_style(Color("#546155"))
+
 
 func configure(data: Dictionary, state: int, is_selected: bool, dimmed: bool) -> void:
 	tech_id = str(data.get("id", ""))
@@ -79,43 +107,34 @@ func configure(data: Dictionary, state: int, is_selected: bool, dimmed: bool) ->
 	var cost: int = int(data.get("cost", 0))
 
 	var base_style: StyleBoxFlat
+	var code_style: StyleBoxFlat
 	var title_col: Color
 	var sub_col: Color
-	var code_bg: Color
 
 	match state:
 		NodeState.RESEARCHED:
-			base_style = _style_researched.duplicate()
+			base_style = _style_researched_sel if is_selected else _style_researched
+			code_style = _code_style_researched
 			title_col = Color("#1F2A1A")
 			sub_col = Color("#3D4933")
-			code_bg = Color("#CFD6AE")
 			status_lbl.text = "RESEARCHED"
 			cost_lbl.text = "✓"
 		NodeState.AVAILABLE:
-			base_style = _style_available.duplicate()
+			base_style = _style_available_sel if is_selected else _style_available
+			code_style = _code_style_available
 			title_col = Color("#1F2619")
 			sub_col = Color("#4B3F28")
-			code_bg = Color("#E5CE9E")
 			status_lbl.text = "AVAILABLE"
 			cost_lbl.text = str(cost)
 		_:
-			base_style = _style_locked.duplicate()
+			base_style = _style_locked_sel if is_selected else _style_locked
+			code_style = _code_style_locked
 			title_col = Color("#D7D8C4")
 			sub_col = Color("#9EA690")
-			code_bg = Color("#546155")
 			status_lbl.text = "LOCKED"
 			cost_lbl.text = str(cost)
 
-	if is_selected:
-		base_style.bg_color = base_style.bg_color.lightened(0.12)
-		base_style.set_border_width_all(3)
-		base_style.border_color = Color("#F5EFC8")
-
 	add_theme_stylebox_override("panel", base_style)
-
-	var code_style := StyleBoxFlat.new()
-	code_style.bg_color = code_bg
-	code_style.set_corner_radius_all(6)
 	code_box.add_theme_stylebox_override("panel", code_style)
 
 	code_lbl.add_theme_color_override("font_color", title_col)

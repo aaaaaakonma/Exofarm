@@ -50,6 +50,23 @@ int main() {
     assert(world.get_inventory_count(dirt_id) == 0);
     assert(!world.place_voxel_from_inventory(5, 5, hg + 1, dirt_id)); // Out of dirt
 
+    // 2b. Player-placeable ramp blocks (RAMP_NX..RAMP_PZ)
+    assert(!is_voxel_ramp(static_cast<uint8_t>(VoxelBlock::ROCK)));
+    assert(voxel_ramp_dir(static_cast<uint8_t>(VoxelBlock::RAMP_NX)) == 1);
+    assert(voxel_ramp_dir(static_cast<uint8_t>(VoxelBlock::RAMP_PX)) == 2);
+    assert(voxel_ramp_dir(static_cast<uint8_t>(VoxelBlock::RAMP_NZ)) == 3);
+    assert(voxel_ramp_dir(static_cast<uint8_t>(VoxelBlock::RAMP_PZ)) == 4);
+    const uint64_t ramp_px_id = voxel_to_item_id(VoxelBlock::RAMP_PX);
+    assert(item_id_to_voxel(ramp_px_id) == VoxelBlock::RAMP_PX);
+    assert(world.add_inventory_item(ramp_px_id, 2));
+    assert(world.place_voxel_from_inventory(5, 5, hg + 1, ramp_px_id));
+    assert(world.get_voxel(5, 5, hg + 1) == static_cast<uint8_t>(VoxelBlock::RAMP_PX));
+    assert(world.get_inventory_count(ramp_px_id) == 1);
+    assert(world.dig_voxel(5, 5, hg + 1));
+    assert(world.get_voxel(5, 5, hg + 1) == static_cast<uint8_t>(VoxelBlock::AIR));
+    assert(world.get_inventory_count(ramp_px_id) == 2);
+    assert(world.place_voxel_from_inventory(5, 5, hg + 1, ramp_px_id));
+
     // 3. Auto-pickup nearby ITEM_DROP in SimWorld::tick() + snapshot/restore determinism
     EntityID pid = world.spawn_entity(EntityType::PLAYER, 5 * 64 * ONE, 5 * 64 * ONE, 16 * ONE, 100 * ONE);
     (void)pid;
