@@ -95,15 +95,29 @@ func _populate_options() -> void:
 	autosave_option.add_item("Every 15 Minutes")
 
 
+const WOOD_NORM_TEX: Texture2D = preload("res://assets/ui/wood_button_normal.png")
+const WOOD_HOVER_TEX: Texture2D = preload("res://assets/ui/wood_button_hover.png")
+
+func _make_tab_style(tex: Texture2D) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex
+	return sb
+
 func _select_tab(tab_idx: int) -> void:
 	_active_tab = tab_idx
 	display_page.visible = (tab_idx == 0)
 	audio_page.visible = (tab_idx == 1)
 	gameplay_page.visible = (tab_idx == 2)
 
-	display_tab_btn.theme_type_variation = &"GoldButton" if tab_idx == 0 else &"OutlineButton"
-	audio_tab_btn.theme_type_variation = &"GoldButton" if tab_idx == 1 else &"OutlineButton"
-	gameplay_tab_btn.theme_type_variation = &"GoldButton" if tab_idx == 2 else &"OutlineButton"
+	var tabs: Array[Button] = [display_tab_btn, audio_tab_btn, gameplay_tab_btn]
+	var active_style := _make_tab_style(WOOD_NORM_TEX)
+	var inactive_style := _make_tab_style(WOOD_HOVER_TEX)
+	for i in range(tabs.size()):
+		var btn: Button = tabs[i]
+		var is_active: bool = (i == tab_idx)
+		btn.add_theme_stylebox_override("normal", active_style if is_active else inactive_style)
+		btn.add_theme_stylebox_override("hover", active_style)
+		btn.add_theme_color_override("font_color", Color.WHITE if is_active else Color.BLACK)
 
 
 func _load_from_session() -> void:

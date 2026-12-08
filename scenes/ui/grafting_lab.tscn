@@ -1,10 +1,19 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3 uid="uid://gh2rpkc722px"]
 
-[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scripts/grafting_lab.gd" id="2_script"]
-[ext_resource type="Script" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
-[ext_resource type="Script" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
-[ext_resource type="Script" path="res://scripts/ui/crop_artwork.gd" id="5_artwork"]
+[ext_resource type="Theme" uid="uid://cd6vbcy3wq63f" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://k31u5jyxy1km" path="res://scripts/grafting_lab.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://cylokuacjdbyq" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
+[ext_resource type="Script" uid="uid://bbrwkvkvwys0b" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
+[ext_resource type="Script" uid="uid://bq6bvbr2sy5f5" path="res://scripts/ui/crop_artwork.gd" id="5_artwork"]
+[ext_resource type="Texture2D" path="res://assets/ui/hud_slot_square.png" id="6_hud_wide"]
+[ext_resource type="Texture2D" path="res://assets/ui/wood_button_normal.png" id="7_wood_norm"]
+[ext_resource type="Texture2D" path="res://assets/ui/wood_button_hover.png" id="8_wood_hover"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_norm"]
+texture = ExtResource("7_wood_norm")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_hover"]
+texture = ExtResource("8_wood_hover")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_lab_pill"]
 content_margin_left = 10.0
@@ -17,37 +26,12 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tan_card"]
-content_margin_left = 22.0
-content_margin_top = 22.0
-content_margin_right = 22.0
-content_margin_bottom = 22.0
-bg_color = Color(0.796078, 0.705882, 0.537255, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 3
-border_color = Color(0.552941, 0.454902, 0.298039, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cream_result"]
-content_margin_left = 24.0
-content_margin_top = 24.0
-content_margin_right = 24.0
-content_margin_bottom = 24.0
-bg_color = Color(0.929412, 0.890196, 0.760784, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 3
-border_color = Color(0.678431, 0.588235, 0.4, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+[sub_resource type="StyleBoxTexture" id="StyleBoxFlat_tan_card"]
+content_margin_left = 44.0
+content_margin_top = 40.0
+content_margin_right = 44.0
+content_margin_bottom = 40.0
+texture = ExtResource("6_hud_wide")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plus_circle"]
 bg_color = Color(0.847059, 0.698039, 0.364706, 1)
@@ -61,7 +45,14 @@ corner_radius_top_right = 20
 corner_radius_bottom_right = 20
 corner_radius_bottom_left = 20
 
-[node name="GraftingLab" type="Control"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxFlat_cream_result"]
+content_margin_left = 44.0
+content_margin_top = 40.0
+content_margin_right = 44.0
+content_margin_bottom = 40.0
+texture = ExtResource("6_hud_wide")
+
+[node name="GraftingLab" type="Control" unique_id=340870491]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 15
@@ -72,7 +63,7 @@ grow_vertical = 2
 theme = ExtResource("1_theme")
 script = ExtResource("2_script")
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="Backdrop" type="Control" parent="." unique_id=1709691959]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -80,9 +71,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_backdrop")
-mode = 0
 
-[node name="RootMargin" type="MarginContainer" parent="."]
+[node name="RootMargin" type="MarginContainer" parent="." unique_id=966952059]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -94,165 +84,166 @@ theme_override_constants/margin_top = 24
 theme_override_constants/margin_right = 48
 theme_override_constants/margin_bottom = 28
 
-[node name="RootVBox" type="VBoxContainer" parent="RootMargin"]
+[node name="RootVBox" type="VBoxContainer" parent="RootMargin" unique_id=1953270795]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TopBar" type="HBoxContainer" parent="RootMargin/RootVBox"]
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/RootVBox" unique_id=1759862215]
 layout_mode = 2
 
-[node name="BrandHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+[node name="BrandHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=1071094348]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Emblem" type="Control" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+[node name="Emblem" type="Control" parent="RootMargin/RootVBox/TopBar/BrandHBox" unique_id=1529275524]
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 script = ExtResource("4_emblem")
 
-[node name="BrandLabel" type="Label" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+[node name="BrandLabel" type="Label" parent="RootMargin/RootVBox/TopBar/BrandHBox" unique_id=850373909]
 layout_mode = 2
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 16
 text = "E X O F A R M"
 
-[node name="TitleCenter" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+[node name="TitleCenter" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=2121629428]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="TitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter"]
+[node name="TitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter" unique_id=519328184]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 30
 text = "Grafting Laboratory"
 horizontal_alignment = 1
 
-[node name="SubLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter"]
+[node name="SubLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter" unique_id=14530989]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 12
 text = "Combine two crops to grow a new variety."
 horizontal_alignment = 1
 
-[node name="RightBar" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+[node name="RightBar" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=866705269]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 2
 
-[node name="LabLabel" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar"]
+[node name="LabLabel" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar" unique_id=557983350]
 layout_mode = 2
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 10
 text = "BOTANY LAB"
 
-[node name="LabBadge" type="PanelContainer" parent="RootMargin/RootVBox/TopBar/RightBar"]
+[node name="LabBadge" type="PanelContainer" parent="RootMargin/RootVBox/TopBar/RightBar" unique_id=1128415287]
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_lab_pill")
 
-[node name="CountLabel" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar/LabBadge"]
+[node name="CountLabel" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar/LabBadge" unique_id=637541356]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.12549, 0.160784, 0.109804, 1)
 theme_override_font_sizes/font_size = 11
 text = "01"
 
-[node name="CloseButton" type="Button" parent="RootMargin/RootVBox/TopBar/RightBar"]
+[node name="CloseButton" type="Button" parent="RootMargin/RootVBox/TopBar/RightBar" unique_id=671599766]
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
 custom_minimum_size = Vector2(88, 34)
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
-text = "← BACK"
+text = "BACK"
 
-[node name="TopDivider" type="ColorRect" parent="RootMargin/RootVBox"]
+[node name="TopDivider" type="ColorRect" parent="RootMargin/RootVBox" unique_id=1532164002]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.65, 0.62, 0.45, 0.25)
 
-[node name="CenterStage" type="CenterContainer" parent="RootMargin/RootVBox"]
+[node name="CenterStage" type="CenterContainer" parent="RootMargin/RootVBox" unique_id=987858814]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="StageRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterStage"]
+[node name="StageRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterStage" unique_id=1338107979]
 layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
 
-[node name="RootstockCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow"]
+[node name="RootstockCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow" unique_id=1340331265]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StepLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol"]
+[node name="StepLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol" unique_id=2038912599]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 10
 text = "01 / ROOTSTOCK"
 
-[node name="RootstockCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol"]
+[node name="RootstockCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol" unique_id=651779161]
 custom_minimum_size = Vector2(276, 300)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_tan_card")
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard" unique_id=1342097827]
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Art" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox"]
+[node name="Art" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox" unique_id=757689296]
 custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("5_artwork")
-art_kind = 0
 
-[node name="NameLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox"]
+[node name="NameLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox" unique_id=867965256]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.141176, 0.207843, 0.145098, 1)
 theme_override_font_sizes/font_size = 24
 text = "Carrot"
 horizontal_alignment = 1
 
-[node name="TraitLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox"]
+[node name="TraitLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox" unique_id=63494540]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.454902, 0.352941, 0.184314, 1)
 theme_override_font_sizes/font_size = 12
 text = "Strong roots"
 horizontal_alignment = 1
 
-[node name="DescLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox"]
+[node name="DescLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox" unique_id=407107534]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32549, 0.32549, 0.239216, 1)
 theme_override_font_sizes/font_size = 11
 text = "Adaptable root structure"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox"]
+[node name="Spacer" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox" unique_id=1393307828]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="RootstockOption" type="OptionButton" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox"]
+[node name="RootstockOption" type="OptionButton" parent="RootMargin/RootVBox/CenterStage/StageRow/RootstockCol/RootstockCard/VBox" unique_id=769499168]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 
-[node name="CombineCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow"]
+[node name="CombineCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow" unique_id=597971104]
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="PlusBadge" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/CombineCol"]
+[node name="PlusBadge" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/CombineCol" unique_id=1962842820]
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_plus_circle")
 
-[node name="Plus" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/CombineCol/PlusBadge"]
+[node name="Plus" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/CombineCol/PlusBadge" unique_id=1647451710]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.141176, 0.180392, 0.121569, 1)
 theme_override_font_sizes/font_size = 18
@@ -260,114 +251,113 @@ text = "+"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Label" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/CombineCol"]
+[node name="Label" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/CombineCol" unique_id=1425149893]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.9)
 theme_override_font_sizes/font_size = 9
 text = "COMBINE"
 horizontal_alignment = 1
 
-[node name="ScionCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow"]
+[node name="ScionCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow" unique_id=981601879]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StepLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol"]
+[node name="StepLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol" unique_id=961978818]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 10
 text = "02 / SCION"
 
-[node name="ScionCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol"]
+[node name="ScionCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol" unique_id=2083327700]
 custom_minimum_size = Vector2(276, 300)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_tan_card")
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard" unique_id=1238497152]
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Art" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox"]
+[node name="Art" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox" unique_id=1591813564]
 custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("5_artwork")
 art_kind = 1
 
-[node name="NameLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox"]
+[node name="NameLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox" unique_id=1763957147]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.141176, 0.207843, 0.145098, 1)
 theme_override_font_sizes/font_size = 24
 text = "Corn"
 horizontal_alignment = 1
 
-[node name="TraitLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox"]
+[node name="TraitLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox" unique_id=1077886795]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.454902, 0.352941, 0.184314, 1)
 theme_override_font_sizes/font_size = 12
 text = "High yield"
 horizontal_alignment = 1
 
-[node name="DescLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox"]
+[node name="DescLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox" unique_id=1294758410]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.32549, 0.32549, 0.239216, 1)
 theme_override_font_sizes/font_size = 11
 text = "Productive grain traits"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox"]
+[node name="Spacer" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox" unique_id=1408942438]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="ScionOption" type="OptionButton" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox"]
+[node name="ScionOption" type="OptionButton" parent="RootMargin/RootVBox/CenterStage/StageRow/ScionCol/ScionCard/VBox" unique_id=117907237]
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 
-[node name="ArrowLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow"]
+[node name="ArrowLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow" unique_id=1406915690]
 custom_minimum_size = Vector2(28, 0)
 layout_mode = 2
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
 theme_override_font_sizes/font_size = 22
-text = "→"
+text = "="
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ResultCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow"]
+[node name="ResultCol" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow" unique_id=620483176]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="StepLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol"]
+[node name="StepLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol" unique_id=836577348]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 10
 text = "03 / RESULT"
 
-[node name="ResultCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol"]
+[node name="ResultCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol" unique_id=738271941]
 custom_minimum_size = Vector2(310, 232)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_cream_result")
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard" unique_id=440974404]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Art" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard/VBox"]
+[node name="Art" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard/VBox" unique_id=1137487775]
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 size_flags_horizontal = 4
 script = ExtResource("5_artwork")
 art_kind = 4
 
-[node name="ResultNameLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard/VBox"]
+[node name="ResultNameLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard/VBox" unique_id=1967029487]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.141176, 0.207843, 0.145098, 1)
 theme_override_font_sizes/font_size = 22
 text = "Unknown Hybrid"
 horizontal_alignment = 1
 
-[node name="ResultDescLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard/VBox"]
+[node name="ResultDescLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol/ResultCard/VBox" unique_id=1371951781]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.35, 0.27, 1)
 theme_override_font_sizes/font_size = 11
@@ -375,40 +365,43 @@ text = "Combine the selected crops to reveal the result."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Spacer" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol"]
+[node name="Spacer" type="Control" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol" unique_id=705614061]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="GraftButton" type="Button" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol"]
+[node name="GraftButton" type="Button" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol" unique_id=104250424]
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
 custom_minimum_size = Vector2(310, 48)
 layout_mode = 2
 theme_type_variation = &"GoldButton"
 theme_override_font_sizes/font_size = 13
 text = "GRAFT PLANTS   +"
 
-[node name="StatusLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol"]
+[node name="StatusLabel" type="Label" parent="RootMargin/RootVBox/CenterStage/StageRow/ResultCol" unique_id=53985958]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
 theme_override_font_sizes/font_size = 11
 horizontal_alignment = 1
 
-[node name="BottomDivider" type="ColorRect" parent="RootMargin/RootVBox"]
+[node name="BottomDivider" type="ColorRect" parent="RootMargin/RootVBox" unique_id=177614583]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.65, 0.62, 0.45, 0.25)
 
-[node name="FooterRow" type="HBoxContainer" parent="RootMargin/RootVBox"]
+[node name="FooterRow" type="HBoxContainer" parent="RootMargin/RootVBox" unique_id=1551576359]
 layout_mode = 2
 
-[node name="LeftFooter" type="Label" parent="RootMargin/RootVBox/FooterRow"]
+[node name="LeftFooter" type="Label" parent="RootMargin/RootVBox/FooterRow" unique_id=875459108]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.78)
 theme_override_font_sizes/font_size = 10
 text = "ROOTSTOCK + SCION"
 
-[node name="RightFooter" type="Label" parent="RootMargin/RootVBox/FooterRow"]
+[node name="RightFooter" type="Label" parent="RootMargin/RootVBox/FooterRow" unique_id=901602308]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.78)
 theme_override_font_sizes/font_size = 10

@@ -1,28 +1,37 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://bkc6hdwcc1k4c"]
 
-[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scripts/settings_menu.gd" id="2_script"]
-[ext_resource type="Script" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
-[ext_resource type="Script" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
-[ext_resource type="Script" path="res://scripts/ui/toggle_switch.gd" id="5_toggle"]
+[ext_resource type="Theme" uid="uid://cd6vbcy3wq63f" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://b84h1n2xxbjul" path="res://scripts/settings_menu.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://cylokuacjdbyq" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
+[ext_resource type="Script" uid="uid://bbrwkvkvwys0b" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
+[ext_resource type="Script" uid="uid://cqxw7yphp1oyd" path="res://scripts/ui/toggle_switch.gd" id="5_toggle"]
+[ext_resource type="Texture2D" uid="uid://cjmsfpxnqxuwd" path="res://assets/ui/wood_button_normal.png" id="6_wood_norm"]
+[ext_resource type="Texture2D" uid="uid://dyq4t04nydalb" path="res://assets/ui/wood_button_hover.png" id="7_wood_hover"]
+[ext_resource type="Texture2D" path="res://assets/ui/main_menu_bg.png" id="8_bg"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_norm"]
+texture = ExtResource("6_wood_norm")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_hover"]
+texture = ExtResource("7_wood_hover")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_card"]
 content_margin_left = 26.0
 content_margin_top = 22.0
 content_margin_right = 26.0
 content_margin_bottom = 24.0
-bg_color = Color(0.0862745, 0.2, 0.14902, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 2
-border_color = Color(0.560784, 0.498039, 0.32549, 0.9)
+bg_color = Color(0.231373, 0.137255, 0.0745098, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.54902, 0.356863, 0.176471, 0.95)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[node name="SettingsMenu" type="Control"]
+[node name="SettingsMenu" type="Control" unique_id=129723763]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 15
@@ -33,7 +42,30 @@ grow_vertical = 2
 theme = ExtResource("1_theme")
 script = ExtResource("2_script")
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="BackgroundImage" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("8_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="GreenTint" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0784314, 0.219608, 0.137255, 0.45)
+
+[node name="Backdrop" type="Control" parent="." unique_id=1391524290]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,9 +73,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_backdrop")
-mode = 0
 
-[node name="DimOverlay" type="ColorRect" parent="."]
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=1019355727]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -53,7 +84,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.04, 0.08, 0.06, 0.8)
 
-[node name="RootMargin" type="MarginContainer" parent="."]
+[node name="RootMargin" type="MarginContainer" parent="." unique_id=1741381028]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -61,402 +92,621 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 48
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 48
 theme_override_constants/margin_right = 48
 theme_override_constants/margin_bottom = 32
 
-[node name="RootVBox" type="VBoxContainer" parent="RootMargin"]
+[node name="RootVBox" type="VBoxContainer" parent="RootMargin" unique_id=1643615295]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TopBar" type="HBoxContainer" parent="RootMargin/RootVBox"]
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/RootVBox" unique_id=1781249383]
 layout_mode = 2
 
-[node name="BrandHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar"]
-custom_minimum_size = Vector2(220, 0)
+[node name="BrandHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=2176366]
+custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Emblem" type="Control" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+[node name="Emblem" type="Control" parent="RootMargin/RootVBox/TopBar/BrandHBox" unique_id=1150496536]
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 script = ExtResource("4_emblem")
 
-[node name="BrandLabel" type="Label" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+[node name="BrandLabel" type="Label" parent="RootMargin/RootVBox/TopBar/BrandHBox" unique_id=681813471]
 layout_mode = 2
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 16
 text = "E X O F A R M"
 
-[node name="TitleCenterVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+[node name="TitleCenterVBox" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=1234077497]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="TitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenterVBox"]
+[node name="TitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenterVBox" unique_id=495742097]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 30
-text = "Settings"
+text = "SETTINGS"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenterVBox"]
+[node name="SubtitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenterVBox" unique_id=447434190]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 12
 text = "Adjust your field experience."
 horizontal_alignment = 1
 
-[node name="RightSpacer" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar"]
-custom_minimum_size = Vector2(220, 0)
+[node name="RightSpacer" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=1353161387]
+custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
 alignment = 2
 
-[node name="BackButton" type="Button" parent="RootMargin/RootVBox/TopBar/RightSpacer"]
-custom_minimum_size = Vector2(104, 34)
+[node name="BackButton" type="Button" parent="RootMargin/RootVBox/TopBar/RightSpacer" unique_id=103325287]
+custom_minimum_size = Vector2(160, 40)
 layout_mode = 2
 size_flags_vertical = 4
-theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 12
-text = "←  BACK"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
+text = "BACK"
 
-[node name="TopDivider" type="ColorRect" parent="RootMargin/RootVBox"]
+[node name="TopDivider" type="ColorRect" parent="RootMargin/RootVBox" unique_id=112424511]
+visible = false
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.65, 0.62, 0.45, 0.25)
 
-[node name="CenterContainer" type="CenterContainer" parent="RootMargin/RootVBox"]
+[node name="CenterContainer" type="CenterContainer" parent="RootMargin/RootVBox" unique_id=912786906]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="MainCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterContainer"]
+[node name="MainCard" type="PanelContainer" parent="RootMargin/RootVBox/CenterContainer" unique_id=176935748]
 custom_minimum_size = Vector2(780, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_settings_card")
 
-[node name="CardVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard"]
+[node name="CardVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard" unique_id=1870747914]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="TabsHBox" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox"]
+[node name="TabsHBox" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox" unique_id=377145910]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="DisplayTabButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/TabsHBox"]
-custom_minimum_size = Vector2(0, 38)
+[node name="DisplayTabButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/TabsHBox" unique_id=13797936]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"GoldButton"
 theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "DISPLAY"
 
-[node name="AudioTabButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/TabsHBox"]
-custom_minimum_size = Vector2(0, 38)
+[node name="AudioTabButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/TabsHBox" unique_id=1178428569]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "AUDIO"
 
-[node name="GameplayTabButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/TabsHBox"]
-custom_minimum_size = Vector2(0, 38)
+[node name="GameplayTabButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/TabsHBox" unique_id=9504878]
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "GAMEPLAY"
 
-[node name="DisplayPage" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox"]
+[node name="DisplayPage" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox" unique_id=1225088605]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="ResolutionRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+[node name="ResolutionRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage" unique_id=1547419514]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow" unique_id=558291241]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow/LabelVBox" unique_id=271987419]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Resolution"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow/LabelVBox" unique_id=1944052465]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Set the game display resolution."
 
-[node name="ResolutionOption" type="OptionButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow"]
+[node name="ResolutionOption" type="OptionButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/ResolutionRow" unique_id=409338356]
 custom_minimum_size = Vector2(210, 38)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage" unique_id=1047163286]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="QualityRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+[node name="QualityRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage" unique_id=228352233]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow" unique_id=1508944071]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow/LabelVBox" unique_id=1205429933]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Graphics Quality"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow/LabelVBox" unique_id=372830483]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Overall environment and texture quality."
 
-[node name="QualityOption" type="OptionButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow"]
+[node name="QualityOption" type="OptionButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/QualityRow" unique_id=19521623]
 custom_minimum_size = Vector2(210, 38)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage" unique_id=846729806]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="FullscreenRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+[node name="FullscreenRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage" unique_id=2103081854]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow" unique_id=1688504742]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow/LabelVBox" unique_id=1559058289]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Fullscreen"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow/LabelVBox" unique_id=420524032]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Play in fullscreen mode."
 
-[node name="FullscreenToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow"]
+[node name="FullscreenToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/FullscreenRow" unique_id=1684973327]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 2
+auto_translate_mode = 0
+editor_description = ""
+visible = true
+modulate = Color(1, 1, 1, 1)
+self_modulate = Color(1, 1, 1, 1)
+show_behind_parent = false
+top_level = false
+clip_children = 0
+oversampling_with_scale = 0
+light_mask = 1
+visibility_layer = 1
+z_index = 0
+z_as_relative = true
+y_sort_enabled = false
+texture_filter = 0
+texture_repeat = 0
+material = null
+use_parent_material = false
 custom_minimum_size = Vector2(54, 28)
+custom_maximum_size = Vector2(-1, -1)
+propagate_maximum_size = false
+clip_contents = false
 layout_mode = 2
+size_flags_horizontal = 1
 size_flags_vertical = 4
+size_flags_stretch_ratio = 1.0
+offset_transform_enabled = false
+offset_transform_position = Vector2(0, 0)
+offset_transform_position_ratio = Vector2(0, 0)
+offset_transform_scale = Vector2(1, 1)
+offset_transform_rotation = 0.0
+offset_transform_pivot = Vector2(0, 0)
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+offset_transform_visual_only = true
+localize_numeral_system = true
+layout_direction = 0
+translation_context = &""
+tooltip_text = ""
+tooltip_auto_translate_mode = 0
+focus_neighbor_left = NodePath("")
+focus_neighbor_top = NodePath("")
+focus_neighbor_right = NodePath("")
+focus_neighbor_bottom = NodePath("")
+focus_next = NodePath("")
+focus_previous = NodePath("")
+focus_mode = 2
+focus_behavior_recursive = 0
+mouse_filter = 0
+mouse_behavior_recursive = 0
+mouse_force_pass_scroll_events = true
+mouse_default_cursor_shape = 2
+accessibility_name = ""
+accessibility_description = ""
+accessibility_live = 0
+accessibility_controls_nodes = Array[NodePath]([])
+accessibility_described_by_nodes = Array[NodePath]([])
+accessibility_labeled_by_nodes = Array[NodePath]([])
+accessibility_flow_to_nodes = Array[NodePath]([])
+theme = null
+theme_type_variation = &""
+disabled = false
 toggle_mode = true
+button_pressed = false
+action_mode = 1
+button_mask = 1
+keep_pressed_outside = false
+button_group = null
+shortcut = null
+shortcut_feedback = true
+shortcut_in_tooltip = true
 script = ExtResource("5_toggle")
 
-[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage" unique_id=12048249]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="VsyncRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage"]
+[node name="VsyncRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage" unique_id=1702578271]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow" unique_id=2142466865]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow/LabelVBox" unique_id=603923657]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Vertical Sync"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow/LabelVBox" unique_id=673660695]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Synchronize frame output with your display."
 
-[node name="VsyncToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow"]
+[node name="VsyncToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/DisplayPage/VsyncRow" unique_id=1760167348]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 2
+auto_translate_mode = 0
+editor_description = ""
+visible = true
+modulate = Color(1, 1, 1, 1)
+self_modulate = Color(1, 1, 1, 1)
+show_behind_parent = false
+top_level = false
+clip_children = 0
+oversampling_with_scale = 0
+light_mask = 1
+visibility_layer = 1
+z_index = 0
+z_as_relative = true
+y_sort_enabled = false
+texture_filter = 0
+texture_repeat = 0
+material = null
+use_parent_material = false
 custom_minimum_size = Vector2(54, 28)
+custom_maximum_size = Vector2(-1, -1)
+propagate_maximum_size = false
+clip_contents = false
 layout_mode = 2
+size_flags_horizontal = 1
 size_flags_vertical = 4
+size_flags_stretch_ratio = 1.0
+offset_transform_enabled = false
+offset_transform_position = Vector2(0, 0)
+offset_transform_position_ratio = Vector2(0, 0)
+offset_transform_scale = Vector2(1, 1)
+offset_transform_rotation = 0.0
+offset_transform_pivot = Vector2(0, 0)
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+offset_transform_visual_only = true
+localize_numeral_system = true
+layout_direction = 0
+translation_context = &""
+tooltip_text = ""
+tooltip_auto_translate_mode = 0
+focus_neighbor_left = NodePath("")
+focus_neighbor_top = NodePath("")
+focus_neighbor_right = NodePath("")
+focus_neighbor_bottom = NodePath("")
+focus_next = NodePath("")
+focus_previous = NodePath("")
+focus_mode = 2
+focus_behavior_recursive = 0
+mouse_filter = 0
+mouse_behavior_recursive = 0
+mouse_force_pass_scroll_events = true
+mouse_default_cursor_shape = 2
+accessibility_name = ""
+accessibility_description = ""
+accessibility_live = 0
+accessibility_controls_nodes = Array[NodePath]([])
+accessibility_described_by_nodes = Array[NodePath]([])
+accessibility_labeled_by_nodes = Array[NodePath]([])
+accessibility_flow_to_nodes = Array[NodePath]([])
+theme = null
+theme_type_variation = &""
+disabled = false
 toggle_mode = true
+button_pressed = false
+action_mode = 1
+button_mask = 1
+keep_pressed_outside = false
+button_group = null
+shortcut = null
+shortcut_feedback = true
+shortcut_in_tooltip = true
 script = ExtResource("5_toggle")
 
-[node name="AudioPage" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox"]
+[node name="AudioPage" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox" unique_id=366606419]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="MasterRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage"]
+[node name="MasterRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage" unique_id=21818813]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow" unique_id=815520601]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow/LabelVBox" unique_id=677443179]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Master Volume"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow/LabelVBox" unique_id=1946660812]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Adjust overall game audio volume."
 
-[node name="MasterSlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow"]
+[node name="MasterSlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow" unique_id=938098970]
 custom_minimum_size = Vector2(180, 24)
 layout_mode = 2
 size_flags_vertical = 4
-max_value = 100.0
 value = 85.0
 
-[node name="MasterValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow"]
+[node name="MasterValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MasterRow" unique_id=1560386847]
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
-size_flags_vertical = 4
 text = "85%"
 horizontal_alignment = 2
 
-[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage"]
+[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage" unique_id=268652346]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="MusicRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage"]
+[node name="MusicRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage" unique_id=647258228]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow" unique_id=10829419]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow/LabelVBox" unique_id=819874292]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Music Volume"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow/LabelVBox" unique_id=994678580]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Adjust ambient and soundtrack volume."
 
-[node name="MusicSlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow"]
+[node name="MusicSlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow" unique_id=1590771219]
 custom_minimum_size = Vector2(180, 24)
 layout_mode = 2
 size_flags_vertical = 4
-max_value = 100.0
 value = 70.0
 
-[node name="MusicValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow"]
+[node name="MusicValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MusicRow" unique_id=1542807192]
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
-size_flags_vertical = 4
 text = "70%"
 horizontal_alignment = 2
 
-[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage"]
+[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage" unique_id=2040186417]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="SfxRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage"]
+[node name="SfxRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage" unique_id=1734953507]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow" unique_id=523024620]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow/LabelVBox" unique_id=2058404050]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "SFX Volume"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow/LabelVBox" unique_id=858008107]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Adjust tool, weather, and machinery audio."
 
-[node name="SfxSlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow"]
+[node name="SfxSlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow" unique_id=540756786]
 custom_minimum_size = Vector2(180, 24)
 layout_mode = 2
 size_flags_vertical = 4
-max_value = 100.0
 value = 85.0
 
-[node name="SfxValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow"]
+[node name="SfxValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/SfxRow" unique_id=149403191]
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
-size_flags_vertical = 4
 text = "85%"
 horizontal_alignment = 2
 
-[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage"]
+[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage" unique_id=1597818998]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="MuteRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage"]
+[node name="MuteRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage" unique_id=1410066958]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow" unique_id=515186286]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow/LabelVBox" unique_id=1907246640]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Mute Audio"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow/LabelVBox" unique_id=993265237]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Silence all audio output."
 
-[node name="MuteToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow"]
+[node name="MuteToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/AudioPage/MuteRow" unique_id=791714652]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 2
+auto_translate_mode = 0
+editor_description = ""
+visible = true
+modulate = Color(1, 1, 1, 1)
+self_modulate = Color(1, 1, 1, 1)
+show_behind_parent = false
+top_level = false
+clip_children = 0
+oversampling_with_scale = 0
+light_mask = 1
+visibility_layer = 1
+z_index = 0
+z_as_relative = true
+y_sort_enabled = false
+texture_filter = 0
+texture_repeat = 0
+material = null
+use_parent_material = false
 custom_minimum_size = Vector2(54, 28)
+custom_maximum_size = Vector2(-1, -1)
+propagate_maximum_size = false
+clip_contents = false
 layout_mode = 2
+size_flags_horizontal = 1
 size_flags_vertical = 4
+size_flags_stretch_ratio = 1.0
+offset_transform_enabled = false
+offset_transform_position = Vector2(0, 0)
+offset_transform_position_ratio = Vector2(0, 0)
+offset_transform_scale = Vector2(1, 1)
+offset_transform_rotation = 0.0
+offset_transform_pivot = Vector2(0, 0)
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+offset_transform_visual_only = true
+localize_numeral_system = true
+layout_direction = 0
+translation_context = &""
+tooltip_text = ""
+tooltip_auto_translate_mode = 0
+focus_neighbor_left = NodePath("")
+focus_neighbor_top = NodePath("")
+focus_neighbor_right = NodePath("")
+focus_neighbor_bottom = NodePath("")
+focus_next = NodePath("")
+focus_previous = NodePath("")
+focus_mode = 2
+focus_behavior_recursive = 0
+mouse_filter = 0
+mouse_behavior_recursive = 0
+mouse_force_pass_scroll_events = true
+mouse_default_cursor_shape = 2
+accessibility_name = ""
+accessibility_description = ""
+accessibility_live = 0
+accessibility_controls_nodes = Array[NodePath]([])
+accessibility_described_by_nodes = Array[NodePath]([])
+accessibility_labeled_by_nodes = Array[NodePath]([])
+accessibility_flow_to_nodes = Array[NodePath]([])
+theme = null
+theme_type_variation = &""
+disabled = false
 toggle_mode = true
+button_pressed = false
+action_mode = 1
+button_mask = 1
+keep_pressed_outside = false
+button_group = null
+shortcut = null
+shortcut_feedback = true
+shortcut_in_tooltip = true
 script = ExtResource("5_toggle")
 
-[node name="GameplayPage" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox"]
+[node name="GameplayPage" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox" unique_id=954825193]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="SensitivityRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage"]
+[node name="SensitivityRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage" unique_id=1920955935]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow" unique_id=479840588]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow/LabelVBox" unique_id=1316551089]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Mouse Sensitivity"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow/LabelVBox" unique_id=931409403]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Adjust third-person camera orbit sensitivity."
 
-[node name="SensitivitySlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow"]
+[node name="SensitivitySlider" type="HSlider" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow" unique_id=505258728]
 custom_minimum_size = Vector2(180, 24)
 layout_mode = 2
 size_flags_vertical = 4
@@ -465,120 +715,265 @@ max_value = 0.5
 step = 0.01
 value = 0.16
 
-[node name="SensitivityValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow"]
+[node name="SensitivityValue" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/SensitivityRow" unique_id=1015550833]
 custom_minimum_size = Vector2(46, 0)
 layout_mode = 2
-size_flags_vertical = 4
 text = "0.16"
 horizontal_alignment = 2
 
-[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage"]
+[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage" unique_id=71383579]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="InvertYRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage"]
+[node name="InvertYRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage" unique_id=1474394570]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow" unique_id=595060010]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow/LabelVBox" unique_id=548749363]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Invert Camera Y"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow/LabelVBox" unique_id=815593967]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Invert vertical mouse look direction."
 
-[node name="InvertYToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow"]
+[node name="InvertYToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/InvertYRow" unique_id=1238360790]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 2
+auto_translate_mode = 0
+editor_description = ""
+visible = true
+modulate = Color(1, 1, 1, 1)
+self_modulate = Color(1, 1, 1, 1)
+show_behind_parent = false
+top_level = false
+clip_children = 0
+oversampling_with_scale = 0
+light_mask = 1
+visibility_layer = 1
+z_index = 0
+z_as_relative = true
+y_sort_enabled = false
+texture_filter = 0
+texture_repeat = 0
+material = null
+use_parent_material = false
 custom_minimum_size = Vector2(54, 28)
+custom_maximum_size = Vector2(-1, -1)
+propagate_maximum_size = false
+clip_contents = false
 layout_mode = 2
+size_flags_horizontal = 1
 size_flags_vertical = 4
+size_flags_stretch_ratio = 1.0
+offset_transform_enabled = false
+offset_transform_position = Vector2(0, 0)
+offset_transform_position_ratio = Vector2(0, 0)
+offset_transform_scale = Vector2(1, 1)
+offset_transform_rotation = 0.0
+offset_transform_pivot = Vector2(0, 0)
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+offset_transform_visual_only = true
+localize_numeral_system = true
+layout_direction = 0
+translation_context = &""
+tooltip_text = ""
+tooltip_auto_translate_mode = 0
+focus_neighbor_left = NodePath("")
+focus_neighbor_top = NodePath("")
+focus_neighbor_right = NodePath("")
+focus_neighbor_bottom = NodePath("")
+focus_next = NodePath("")
+focus_previous = NodePath("")
+focus_mode = 2
+focus_behavior_recursive = 0
+mouse_filter = 0
+mouse_behavior_recursive = 0
+mouse_force_pass_scroll_events = true
+mouse_default_cursor_shape = 2
+accessibility_name = ""
+accessibility_description = ""
+accessibility_live = 0
+accessibility_controls_nodes = Array[NodePath]([])
+accessibility_described_by_nodes = Array[NodePath]([])
+accessibility_labeled_by_nodes = Array[NodePath]([])
+accessibility_flow_to_nodes = Array[NodePath]([])
+theme = null
+theme_type_variation = &""
+disabled = false
 toggle_mode = true
+button_pressed = false
+action_mode = 1
+button_mask = 1
+keep_pressed_outside = false
+button_group = null
+shortcut = null
+shortcut_feedback = true
+shortcut_in_tooltip = true
 script = ExtResource("5_toggle")
 
-[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage"]
+[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage" unique_id=556660211]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="HintRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage"]
+[node name="HintRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage" unique_id=1337503583]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow" unique_id=58339473]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow/LabelVBox" unique_id=1612342851]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Controls Hint"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow/LabelVBox" unique_id=1781282630]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Display the keybindings helper panel on the HUD."
 
-[node name="HintToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow"]
+[node name="HintToggle" type="BaseButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/HintRow" unique_id=42638480]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 2
+auto_translate_mode = 0
+editor_description = ""
+visible = true
+modulate = Color(1, 1, 1, 1)
+self_modulate = Color(1, 1, 1, 1)
+show_behind_parent = false
+top_level = false
+clip_children = 0
+oversampling_with_scale = 0
+light_mask = 1
+visibility_layer = 1
+z_index = 0
+z_as_relative = true
+y_sort_enabled = false
+texture_filter = 0
+texture_repeat = 0
+material = null
+use_parent_material = false
 custom_minimum_size = Vector2(54, 28)
+custom_maximum_size = Vector2(-1, -1)
+propagate_maximum_size = false
+clip_contents = false
 layout_mode = 2
+size_flags_horizontal = 1
 size_flags_vertical = 4
+size_flags_stretch_ratio = 1.0
+offset_transform_enabled = false
+offset_transform_position = Vector2(0, 0)
+offset_transform_position_ratio = Vector2(0, 0)
+offset_transform_scale = Vector2(1, 1)
+offset_transform_rotation = 0.0
+offset_transform_pivot = Vector2(0, 0)
+offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+offset_transform_visual_only = true
+localize_numeral_system = true
+layout_direction = 0
+translation_context = &""
+tooltip_text = ""
+tooltip_auto_translate_mode = 0
+focus_neighbor_left = NodePath("")
+focus_neighbor_top = NodePath("")
+focus_neighbor_right = NodePath("")
+focus_neighbor_bottom = NodePath("")
+focus_next = NodePath("")
+focus_previous = NodePath("")
+focus_mode = 2
+focus_behavior_recursive = 0
+mouse_filter = 0
+mouse_behavior_recursive = 0
+mouse_force_pass_scroll_events = true
+mouse_default_cursor_shape = 2
+accessibility_name = ""
+accessibility_description = ""
+accessibility_live = 0
+accessibility_controls_nodes = Array[NodePath]([])
+accessibility_described_by_nodes = Array[NodePath]([])
+accessibility_labeled_by_nodes = Array[NodePath]([])
+accessibility_flow_to_nodes = Array[NodePath]([])
+theme = null
+theme_type_variation = &""
+disabled = false
 toggle_mode = true
+button_pressed = false
+action_mode = 1
+button_mask = 1
+keep_pressed_outside = false
+button_group = null
+shortcut = null
+shortcut_feedback = true
+shortcut_in_tooltip = true
 script = ExtResource("5_toggle")
 
-[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage"]
+[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage" unique_id=1846413211]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="AutosaveRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage"]
+[node name="AutosaveRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage" unique_id=869683476]
 layout_mode = 2
 
-[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow"]
+[node name="LabelVBox" type="VBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow" unique_id=1473885296]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow/LabelVBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow/LabelVBox" unique_id=1365036576]
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Auto-Save Interval"
 
-[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow/LabelVBox"]
+[node name="Desc" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow/LabelVBox" unique_id=1642321352]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 11
 text = "Frequency of automatic world backups."
 
-[node name="AutosaveOption" type="OptionButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow"]
+[node name="AutosaveOption" type="OptionButton" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/GameplayPage/AutosaveRow" unique_id=2119121217]
 custom_minimum_size = Vector2(210, 38)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="FooterDivider" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox"]
+[node name="FooterDivider" type="ColorRect" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox" unique_id=940065305]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.25)
 
-[node name="FooterRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox"]
+[node name="FooterRow" type="HBoxContainer" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox" unique_id=1181015241]
 layout_mode = 2
 
-[node name="ResetButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/FooterRow"]
-custom_minimum_size = Vector2(168, 42)
+[node name="ResetButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/FooterRow" unique_id=779877466]
+custom_minimum_size = Vector2(168, 46)
 layout_mode = 2
-theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "RESET TO DEFAULT"
 
-[node name="StatusLabel" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/FooterRow"]
+[node name="StatusLabel" type="Label" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/FooterRow" unique_id=1208699495]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
@@ -586,9 +981,11 @@ theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ApplyButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/FooterRow"]
-custom_minimum_size = Vector2(174, 42)
+[node name="ApplyButton" type="Button" parent="RootMargin/RootVBox/CenterContainer/MainCard/CardVBox/FooterRow" unique_id=10242791]
+custom_minimum_size = Vector2(174, 46)
 layout_mode = 2
-theme_type_variation = &"GoldButton"
 theme_override_font_sizes/font_size = 12
-text = "APPLY CHANGES  ✓"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
+text = "APPLY CHANGES"

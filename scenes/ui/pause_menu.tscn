@@ -1,25 +1,25 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://br1sche4q575g"]
 
-[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scripts/pause_menu.gd" id="2_script"]
+[ext_resource type="Theme" uid="uid://cd6vbcy3wq63f" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://18dfsm82xgcp" path="res://scripts/pause_menu.gd" id="2_script"]
+[ext_resource type="Texture2D" uid="uid://cjmsfpxnqxuwd" path="res://assets/ui/wood_button_normal.png" id="3_wood_norm"]
+[ext_resource type="Texture2D" uid="uid://dyq4t04nydalb" path="res://assets/ui/wood_button_hover.png" id="4_wood_hover"]
+[ext_resource type="Texture2D" uid="uid://dgvwu32uhwmcu" path="res://assets/ui/pause_card_bg.png" id="5_pause_card_bg"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause_card"]
-content_margin_left = 24.0
-content_margin_top = 20.0
-content_margin_right = 24.0
-content_margin_bottom = 20.0
-bg_color = Color(0.105882, 0.239216, 0.172549, 0.97)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.619608, 0.490196, 0.290196, 0.95)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[sub_resource type="StyleBoxTexture" id="StyleBoxFlat_pause_card"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+texture = ExtResource("5_pause_card_bg")
 
-[node name="PauseMenu" type="Control"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_norm"]
+texture = ExtResource("3_wood_norm")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_hover"]
+texture = ExtResource("4_wood_hover")
+
+[node name="PauseMenu" type="Control" unique_id=1785200179]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 15
@@ -30,7 +30,7 @@ grow_vertical = 2
 theme = ExtResource("1_theme")
 script = ExtResource("2_script")
 
-[node name="DimOverlay" type="ColorRect" parent="."]
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=1523300764]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -39,7 +39,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.0392157, 0.0784314, 0.0588235, 0.72)
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1400527713]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -47,74 +47,78 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PauseCard" type="PanelContainer" parent="CenterContainer"]
+[node name="PauseCard" type="PanelContainer" parent="CenterContainer" unique_id=549109990]
 custom_minimum_size = Vector2(380, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_pause_card")
 
-[node name="VBox" type="VBoxContainer" parent="CenterContainer/PauseCard"]
+[node name="VBox" type="VBoxContainer" parent="CenterContainer/PauseCard" unique_id=641047503]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox" unique_id=816747140]
 layout_mode = 2
 
-[node name="LeftLabel" type="Label" parent="CenterContainer/PauseCard/VBox/HeaderRow"]
+[node name="LeftLabel" type="Label" parent="CenterContainer/PauseCard/VBox/HeaderRow" unique_id=1208663947]
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.9)
 theme_override_font_sizes/font_size = 10
 text = "EXOFARM"
 
-[node name="RightLabel" type="Label" parent="CenterContainer/PauseCard/VBox/HeaderRow"]
+[node name="RightLabel" type="Label" parent="CenterContainer/PauseCard/VBox/HeaderRow" unique_id=360827095]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.9)
 theme_override_font_sizes/font_size = 10
 text = "FIELD SESSION / PAUSED"
 horizontal_alignment = 2
 
-[node name="TitleLabel" type="Label" parent="CenterContainer/PauseCard/VBox"]
+[node name="TitleLabel" type="Label" parent="CenterContainer/PauseCard/VBox" unique_id=2022045973]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 32
-text = "P A U S E D"
+text = "PAUSED"
 horizontal_alignment = 1
 
-[node name="OrnamentRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox"]
+[node name="OrnamentRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox" unique_id=1541279419]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="LineL" type="ColorRect" parent="CenterContainer/PauseCard/VBox/OrnamentRow"]
+[node name="LineL" type="ColorRect" parent="CenterContainer/PauseCard/VBox/OrnamentRow" unique_id=528744269]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 color = Color(0.619608, 0.568627, 0.376471, 0.5)
 
-[node name="Diamond" type="Label" parent="CenterContainer/PauseCard/VBox/OrnamentRow"]
+[node name="Diamond" type="Label" parent="CenterContainer/PauseCard/VBox/OrnamentRow" unique_id=912257823]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
 theme_override_font_sizes/font_size = 10
 text = "◆"
 
-[node name="LineR" type="ColorRect" parent="CenterContainer/PauseCard/VBox/OrnamentRow"]
+[node name="LineR" type="ColorRect" parent="CenterContainer/PauseCard/VBox/OrnamentRow" unique_id=1743592150]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 color = Color(0.619608, 0.568627, 0.376471, 0.5)
 
-[node name="SpacerTop" type="Control" parent="CenterContainer/PauseCard/VBox"]
+[node name="SpacerTop" type="Control" parent="CenterContainer/PauseCard/VBox" unique_id=356812877]
 custom_minimum_size = Vector2(0, 2)
 layout_mode = 2
 
-[node name="ResumeButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
-custom_minimum_size = Vector2(0, 44)
+[node name="ResumeButton" type="Button" parent="CenterContainer/PauseCard/VBox" unique_id=31974930]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
-theme_type_variation = &"GoldButton"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 
-[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/ResumeButton"]
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/ResumeButton" unique_id=1295555804]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -126,31 +130,33 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/ResumeButton/Row"]
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/ResumeButton/Row" unique_id=637829529]
+visible = false
 custom_minimum_size = Vector2(18, 0)
 layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.12549, 0.160784, 0.109804, 1)
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "▶"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/ResumeButton/Row"]
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/ResumeButton/Row" unique_id=1255287236]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.12549, 0.160784, 0.109804, 1)
+theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "RESUME"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SaveButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
-custom_minimum_size = Vector2(0, 42)
+[node name="SaveButton" type="Button" parent="CenterContainer/PauseCard/VBox" unique_id=1775085709]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_type_variation = &"CopperButton"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 
-[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/SaveButton"]
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/SaveButton" unique_id=819841345]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -162,31 +168,33 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/SaveButton/Row"]
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/SaveButton/Row" unique_id=1264113434]
+visible = false
 custom_minimum_size = Vector2(18, 0)
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "▣"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/SaveButton/Row"]
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/SaveButton/Row" unique_id=1321887903]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "SAVE GAME"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LoadButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
-custom_minimum_size = Vector2(0, 42)
+[node name="LoadButton" type="Button" parent="CenterContainer/PauseCard/VBox" unique_id=1288985350]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_type_variation = &"CopperButton"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 
-[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/LoadButton"]
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/LoadButton" unique_id=761879240]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -198,31 +206,33 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/LoadButton/Row"]
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/LoadButton/Row" unique_id=147227069]
+visible = false
 custom_minimum_size = Vector2(18, 0)
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "▤"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/LoadButton/Row"]
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/LoadButton/Row" unique_id=987348935]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "LOAD GAME"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SettingsButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
-custom_minimum_size = Vector2(0, 42)
+[node name="SettingsButton" type="Button" parent="CenterContainer/PauseCard/VBox" unique_id=747074221]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_type_variation = &"CopperButton"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 
-[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/SettingsButton"]
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/SettingsButton" unique_id=379205960]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -234,31 +244,33 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/SettingsButton/Row"]
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/SettingsButton/Row" unique_id=285972009]
+visible = false
 custom_minimum_size = Vector2(18, 0)
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 14
 text = "⚙"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/SettingsButton/Row"]
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/SettingsButton/Row" unique_id=630272281]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "SETTINGS"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MainMenuButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
-custom_minimum_size = Vector2(0, 42)
+[node name="MainMenuButton" type="Button" parent="CenterContainer/PauseCard/VBox" unique_id=1269506598]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_type_variation = &"CopperButton"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 
-[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/MainMenuButton"]
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/MainMenuButton" unique_id=396194087]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -270,31 +282,33 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/MainMenuButton/Row"]
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/MainMenuButton/Row" unique_id=628180539]
+visible = false
 custom_minimum_size = Vector2(18, 0)
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "⌂"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/MainMenuButton/Row"]
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/MainMenuButton/Row" unique_id=1350636033]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "MAIN MENU"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="QuitButton" type="Button" parent="CenterContainer/PauseCard/VBox"]
-custom_minimum_size = Vector2(0, 42)
+[node name="QuitButton" type="Button" parent="CenterContainer/PauseCard/VBox" unique_id=529418809]
+custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
-theme_type_variation = &"CopperButton"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 
-[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/QuitButton"]
+[node name="Row" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox/QuitButton" unique_id=1695242479]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -306,48 +320,48 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/QuitButton/Row"]
+[node name="Icon" type="Label" parent="CenterContainer/PauseCard/VBox/QuitButton/Row" unique_id=1443106551]
+visible = false
 custom_minimum_size = Vector2(18, 0)
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 14
 text = "×"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/QuitButton/Row"]
+[node name="Text" type="Label" parent="CenterContainer/PauseCard/VBox/QuitButton/Row" unique_id=464109764]
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "QUIT TO DESKTOP"
+horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StatusLabel" type="Label" parent="CenterContainer/PauseCard/VBox"]
+[node name="StatusLabel" type="Label" parent="CenterContainer/PauseCard/VBox" unique_id=850142356]
 custom_minimum_size = Vector2(0, 18)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.847059, 0.698039, 0.364706, 1)
 theme_override_font_sizes/font_size = 11
 horizontal_alignment = 1
 
-[node name="FooterDivider" type="ColorRect" parent="CenterContainer/PauseCard/VBox"]
+[node name="FooterDivider" type="ColorRect" parent="CenterContainer/PauseCard/VBox" unique_id=2040654233]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.619608, 0.568627, 0.376471, 0.35)
 
-[node name="FooterRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox"]
+[node name="FooterRow" type="HBoxContainer" parent="CenterContainer/PauseCard/VBox" unique_id=310626142]
 layout_mode = 2
 
-[node name="WorldLabel" type="Label" parent="CenterContainer/PauseCard/VBox/FooterRow"]
+[node name="WorldLabel" type="Label" parent="CenterContainer/PauseCard/VBox/FooterRow" unique_id=1756366182]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.85)
 theme_override_font_sizes/font_size = 10
 text = "WORLD: NEW FRONTIER"
 
-[node name="TimeLabel" type="Label" parent="CenterContainer/PauseCard/VBox/FooterRow"]
+[node name="TimeLabel" type="Label" parent="CenterContainer/PauseCard/VBox/FooterRow" unique_id=911050939]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.74902, 0.635294, 0.85)
 theme_override_font_sizes/font_size = 10

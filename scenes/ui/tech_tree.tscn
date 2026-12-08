@@ -1,27 +1,13 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://0436qjmddttk"]
 
-[ext_resource type="Theme" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scripts/tech_tree.gd" id="2_script"]
-[ext_resource type="Script" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
-[ext_resource type="Script" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
-[ext_resource type="Script" path="res://scripts/ui/tech_graph_lines.gd" id="5_lines"]
+[ext_resource type="Theme" uid="uid://cd6vbcy3wq63f" path="res://scenes/ui/exofarm_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://drb1mp583gk7q" path="res://scripts/tech_tree.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://cylokuacjdbyq" path="res://scripts/ui/ui_backdrop.gd" id="3_backdrop"]
+[ext_resource type="Script" uid="uid://bbrwkvkvwys0b" path="res://scripts/ui/exo_emblem.gd" id="4_emblem"]
+[ext_resource type="Script" uid="uid://cbr6qixfh3esg" path="res://scripts/ui/tech_graph_lines.gd" id="5_lines"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/tech_node_card.tscn" id="6_node"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dark_card"]
-content_margin_left = 20.0
-content_margin_top = 18.0
-content_margin_right = 20.0
-content_margin_bottom = 18.0
-bg_color = Color(0.0862745, 0.2, 0.14902, 0.95)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 2
-border_color = Color(0.490196, 0.443137, 0.294118, 0.9)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[ext_resource type="Texture2D" uid="uid://cjmsfpxnqxuwd" path="res://assets/ui/wood_button_normal.png" id="8_wood_norm"]
+[ext_resource type="Texture2D" uid="uid://dyq4t04nydalb" path="res://assets/ui/wood_button_hover.png" id="9_wood_hover"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rp_box"]
 content_margin_left = 14.0
@@ -39,6 +25,28 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_norm"]
+texture = ExtResource("8_wood_norm")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_wood_hover"]
+texture = ExtResource("9_wood_hover")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dark_card"]
+content_margin_left = 20.0
+content_margin_top = 18.0
+content_margin_right = 20.0
+content_margin_bottom = 18.0
+bg_color = Color(0.0862745, 0.2, 0.14902, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.490196, 0.443137, 0.294118, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_badge_circle"]
 bg_color = Color(0.8, 0.678431, 0.45098, 1)
 corner_radius_top_left = 36
@@ -46,7 +54,7 @@ corner_radius_top_right = 36
 corner_radius_bottom_right = 36
 corner_radius_bottom_left = 36
 
-[node name="TechTree" type="Control"]
+[node name="TechTree" type="Control" unique_id=816188273]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 15
@@ -57,7 +65,7 @@ grow_vertical = 2
 theme = ExtResource("1_theme")
 script = ExtResource("2_script")
 
-[node name="Backdrop" type="Control" parent="."]
+[node name="Backdrop" type="Control" parent="." unique_id=332291224]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -65,9 +73,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("3_backdrop")
-mode = 0
 
-[node name="RootMargin" type="MarginContainer" parent="."]
+[node name="RootMargin" type="MarginContainer" parent="." unique_id=1819763965]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -79,181 +86,205 @@ theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 44
 theme_override_constants/margin_bottom = 26
 
-[node name="RootVBox" type="VBoxContainer" parent="RootMargin"]
+[node name="RootVBox" type="VBoxContainer" parent="RootMargin" unique_id=1031742507]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TopBar" type="HBoxContainer" parent="RootMargin/RootVBox"]
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/RootVBox" unique_id=2125563971]
 layout_mode = 2
 
-[node name="BrandHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+[node name="BrandHBox" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=220554900]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Emblem" type="Control" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+[node name="Emblem" type="Control" parent="RootMargin/RootVBox/TopBar/BrandHBox" unique_id=1182911678]
 custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 script = ExtResource("4_emblem")
 
-[node name="BrandLabel" type="Label" parent="RootMargin/RootVBox/TopBar/BrandHBox"]
+[node name="BrandLabel" type="Label" parent="RootMargin/RootVBox/TopBar/BrandHBox" unique_id=71639426]
 layout_mode = 2
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 16
 text = "E X O F A R M"
 
-[node name="TitleCenter" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+[node name="TitleCenter" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=1167252146]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="TitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter"]
+[node name="TitleLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter" unique_id=1471907107]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 28
 text = "Technology Tree"
 horizontal_alignment = 1
 
-[node name="SubLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter"]
+[node name="SubLabel" type="Label" parent="RootMargin/RootVBox/TopBar/TitleCenter" unique_id=1636530203]
+visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 12
 text = "Research the tools that shape your frontier."
 horizontal_alignment = 1
 
-[node name="RightBar" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar"]
+[node name="RightBar" type="HBoxContainer" parent="RootMargin/RootVBox/TopBar" unique_id=1540674415]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 2
 
-[node name="RpBox" type="PanelContainer" parent="RootMargin/RootVBox/TopBar/RightBar"]
+[node name="RpBox" type="PanelContainer" parent="RootMargin/RootVBox/TopBar/RightBar" unique_id=977243251]
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_rp_box")
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar/RightBar/RpBox"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/TopBar/RightBar/RpBox" unique_id=831874470]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="Title" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar/RpBox/VBox"]
+[node name="Title" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar/RpBox/VBox" unique_id=1095561641]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 9
 text = "RESEARCH POINTS"
 
-[node name="RpValueLabel" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar/RpBox/VBox"]
+[node name="RpValueLabel" type="Label" parent="RootMargin/RootVBox/TopBar/RightBar/RpBox/VBox" unique_id=1083279544]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 16
 text = "✦ 120"
 
-[node name="CloseButton" type="Button" parent="RootMargin/RootVBox/TopBar/RightBar"]
+[node name="CloseButton" type="Button" parent="RootMargin/RootVBox/TopBar/RightBar" unique_id=1406001493]
 custom_minimum_size = Vector2(88, 36)
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
-text = "← BACK"
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
+text = "BACK"
 
-[node name="TopDivider" type="ColorRect" parent="RootMargin/RootVBox"]
+[node name="TopDivider" type="ColorRect" parent="RootMargin/RootVBox" unique_id=2010360963]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.65, 0.62, 0.45, 0.25)
 
-[node name="FilterRow" type="HBoxContainer" parent="RootMargin/RootVBox"]
+[node name="FilterRow" type="HBoxContainer" parent="RootMargin/RootVBox" unique_id=1466539644]
 layout_mode = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="FilterAll" type="Button" parent="RootMargin/RootVBox/FilterRow"]
+[node name="FilterAll" type="Button" parent="RootMargin/RootVBox/FilterRow" unique_id=2105364242]
 layout_mode = 2
 theme_type_variation = &"GoldButton"
 theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "ALL"
 
-[node name="FilterAgriculture" type="Button" parent="RootMargin/RootVBox/FilterRow"]
+[node name="FilterAgriculture" type="Button" parent="RootMargin/RootVBox/FilterRow" unique_id=153363838]
 layout_mode = 2
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "AGRICULTURE"
 
-[node name="FilterIrrigation" type="Button" parent="RootMargin/RootVBox/FilterRow"]
+[node name="FilterIrrigation" type="Button" parent="RootMargin/RootVBox/FilterRow" unique_id=1344612185]
 layout_mode = 2
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "IRRIGATION"
 
-[node name="FilterMachinery" type="Button" parent="RootMargin/RootVBox/FilterRow"]
+[node name="FilterMachinery" type="Button" parent="RootMargin/RootVBox/FilterRow" unique_id=705534720]
 layout_mode = 2
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "MACHINERY"
 
-[node name="FilterAutomation" type="Button" parent="RootMargin/RootVBox/FilterRow"]
+[node name="FilterAutomation" type="Button" parent="RootMargin/RootVBox/FilterRow" unique_id=1402384025]
 layout_mode = 2
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "AUTOMATION"
 
-[node name="FilterGenetics" type="Button" parent="RootMargin/RootVBox/FilterRow"]
+[node name="FilterGenetics" type="Button" parent="RootMargin/RootVBox/FilterRow" unique_id=217487279]
 layout_mode = 2
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "GENETICS"
 
-[node name="FilterEnergy" type="Button" parent="RootMargin/RootVBox/FilterRow"]
+[node name="FilterEnergy" type="Button" parent="RootMargin/RootVBox/FilterRow" unique_id=1136918866]
 layout_mode = 2
 theme_type_variation = &"OutlineButton"
 theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "ENERGY"
 
-[node name="MainCenter" type="CenterContainer" parent="RootMargin/RootVBox"]
+[node name="MainCenter" type="CenterContainer" parent="RootMargin/RootVBox" unique_id=1334017645]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="MainSplit" type="HBoxContainer" parent="RootMargin/RootVBox/MainCenter"]
+[node name="MainSplit" type="HBoxContainer" parent="RootMargin/RootVBox/MainCenter" unique_id=833449852]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="PathwaysPanel" type="PanelContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit"]
+[node name="PathwaysPanel" type="PanelContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit" unique_id=66336098]
 custom_minimum_size = Vector2(740, 480)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dark_card")
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel" unique_id=1765687935]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HeaderRow" type="HBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox" unique_id=1056485809]
 layout_mode = 2
 
-[node name="LeftTitle" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/HeaderRow"]
+[node name="LeftTitle" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/HeaderRow" unique_id=370172323]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 10
 text = "RESEARCH PATHWAYS"
 
-[node name="CountLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/HeaderRow"]
+[node name="CountLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/HeaderRow" unique_id=558014536]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 10
 text = "01 — 07"
 
-[node name="Div" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox"]
+[node name="Div" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox" unique_id=113313649]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.25)
 
-[node name="GraphCanvas" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox"]
+[node name="GraphCanvas" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox" unique_id=1784502294]
 custom_minimum_size = Vector2(690, 410)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="GraphLines" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas"]
+[node name="GraphLines" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=678980570]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -263,7 +294,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_lines")
 
-[node name="NodeSE" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" instance=ExtResource("6_node")]
+[node name="NodeSE" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=1157648638 instance=ExtResource("6_node")]
 layout_mode = 0
 offset_left = 236.0
 offset_top = 8.0
@@ -271,7 +302,7 @@ offset_right = 452.0
 offset_bottom = 84.0
 tech_id = "seed_selection"
 
-[node name="NodeSO" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" instance=ExtResource("6_node")]
+[node name="NodeSO" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=913912528 instance=ExtResource("6_node")]
 layout_mode = 0
 offset_left = 86.0
 offset_top = 96.0
@@ -279,7 +310,7 @@ offset_right = 302.0
 offset_bottom = 172.0
 tech_id = "soil_analysis"
 
-[node name="NodeIR" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" instance=ExtResource("6_node")]
+[node name="NodeIR" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=784585056 instance=ExtResource("6_node")]
 layout_mode = 0
 offset_left = 386.0
 offset_top = 96.0
@@ -287,7 +318,7 @@ offset_right = 602.0
 offset_bottom = 172.0
 tech_id = "smart_irrigation"
 
-[node name="NodeFM" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" instance=ExtResource("6_node")]
+[node name="NodeFM" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=791258857 instance=ExtResource("6_node")]
 layout_mode = 0
 offset_left = 236.0
 offset_top = 184.0
@@ -295,7 +326,7 @@ offset_right = 452.0
 offset_bottom = 260.0
 tech_id = "field_machinery"
 
-[node name="NodeAU" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" instance=ExtResource("6_node")]
+[node name="NodeAU" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=1813169075 instance=ExtResource("6_node")]
 layout_mode = 0
 offset_left = 86.0
 offset_top = 272.0
@@ -303,7 +334,7 @@ offset_right = 302.0
 offset_bottom = 348.0
 tech_id = "farm_automation"
 
-[node name="NodeGN" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" instance=ExtResource("6_node")]
+[node name="NodeGN" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=1765875686 instance=ExtResource("6_node")]
 layout_mode = 0
 offset_left = 386.0
 offset_top = 272.0
@@ -311,7 +342,7 @@ offset_right = 602.0
 offset_bottom = 348.0
 tech_id = "plant_genetics"
 
-[node name="NodeEN" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" instance=ExtResource("6_node")]
+[node name="NodeEN" parent="RootMargin/RootVBox/MainCenter/MainSplit/PathwaysPanel/VBox/GraphCanvas" unique_id=1572824833 instance=ExtResource("6_node")]
 layout_mode = 0
 offset_left = 236.0
 offset_top = 358.0
@@ -319,37 +350,37 @@ offset_right = 452.0
 offset_bottom = 434.0
 tech_id = "solar_grid"
 
-[node name="InspectorPanel" type="PanelContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit"]
+[node name="InspectorPanel" type="PanelContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit" unique_id=207211913]
 custom_minimum_size = Vector2(280, 480)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dark_card")
 
-[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel"]
+[node name="VBox" type="VBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel" unique_id=1347351004]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="HeaderLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="HeaderLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=141217117]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 1)
 theme_override_font_sizes/font_size = 10
 text = "SELECTED RESEARCH"
 
-[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="Div1" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=103331944]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.25)
 
-[node name="Spacer1" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="Spacer1" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=503316949]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 
-[node name="BadgeCircle" type="PanelContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="BadgeCircle" type="PanelContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=313985155]
 custom_minimum_size = Vector2(68, 68)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_badge_circle")
 
-[node name="BadgeCodeLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox/BadgeCircle"]
+[node name="BadgeCodeLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox/BadgeCircle" unique_id=1261091809]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.141176, 0.180392, 0.121569, 1)
 theme_override_font_sizes/font_size = 20
@@ -357,14 +388,14 @@ text = "SO"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TechTitleLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="TechTitleLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1582627854]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 20
 text = "Soil Analysis"
 horizontal_alignment = 1
 
-[node name="TechDescLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="TechDescLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=647996096]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.78, 0.68, 0.9)
 theme_override_font_sizes/font_size = 12
@@ -372,73 +403,76 @@ text = "Unlock soil composition readings and precise nutrient planning."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="Div2" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1233491042]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="BranchHeader" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="BranchHeader" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=2107961345]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.9)
 theme_override_font_sizes/font_size = 10
 text = "BRANCH"
 
-[node name="BranchValueLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="BranchValueLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1062047699]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "AGRICULTURE"
 
-[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="Div3" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=679235150]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="ReqHeader" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="ReqHeader" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1468813849]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.9)
 theme_override_font_sizes/font_size = 10
 text = "REQUIREMENT"
 
-[node name="ReqValueLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="ReqValueLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1162667370]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Seed Selection"
 autowrap_mode = 3
 
-[node name="Div4" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="Div4" type="ColorRect" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=467038444]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 color = Color(0.55, 0.55, 0.4, 0.22)
 
-[node name="CostRow" type="HBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="CostRow" type="HBoxContainer" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=161236968]
 layout_mode = 2
 
-[node name="CostHeader" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox/CostRow"]
+[node name="CostHeader" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox/CostRow" unique_id=1556124173]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.9)
 theme_override_font_sizes/font_size = 10
 text = "RESEARCH COST"
 
-[node name="CostValueLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox/CostRow"]
+[node name="CostValueLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox/CostRow" unique_id=299737153]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.952941, 0.92549, 0.784314, 1)
 theme_override_font_sizes/font_size = 13
 text = "✦ 35 RP"
 horizontal_alignment = 2
 
-[node name="SpacerFill" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="SpacerFill" type="Control" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1623167883]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="ResearchButton" type="Button" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="ResearchButton" type="Button" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1197904978]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 theme_type_variation = &"GoldButton"
 theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxTexture_wood_norm")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_wood_hover")
+theme_override_styles/hover = SubResource("StyleBoxTexture_wood_hover")
 text = "RESEARCH"
 
-[node name="HintLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox"]
+[node name="HintLabel" type="Label" parent="RootMargin/RootVBox/MainCenter/MainSplit/InspectorPanel/VBox" unique_id=1859894879]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.678431, 0.72549, 0.623529, 0.85)
 theme_override_font_sizes/font_size = 10

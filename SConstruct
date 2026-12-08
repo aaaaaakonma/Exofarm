@@ -101,6 +101,7 @@ Default(library)
 # Standalone tools for performance testing and deterministic verification
 # These use the SIM_HEADLESS define to strip Godot dependencies.
 headless_env = env.Clone()
+headless_env["OBJSUFFIX"] = ".headless" + headless_env["OBJSUFFIX"]
 headless_env["LIBS"] = []
 headless_env.Append(CPPDEFINES=["SIM_HEADLESS"])
 if not env.get("is_msvc", False):

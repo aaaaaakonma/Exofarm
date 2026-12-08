@@ -321,7 +321,7 @@ BotanicalCandidates BotanicalTreeGenerator::generate_candidates(
         Vec3Fixed wander_jitter = Vec3Fixed(double_to_fixed(wx), 0, double_to_fixed(wz));
 
         // Steer trunk towards sun + slight negative gravitropism with expressive organic lean
-        double up_weight = std::lerp(1.45, 1.05, s_frac);
+        double up_weight = 1.45 + s_frac * (1.05 - 1.45);
         Vec3Fixed steer = (Vec3Fixed(0, ONE, 0) * double_to_fixed(up_weight) + sun_horiz * double_to_fixed(0.22) + s_curve_offset + wander_jitter).normalized();
 
         // Deliquescent fork recoil: trunk leans slightly away from the fork limb
@@ -669,7 +669,7 @@ BotanicalCandidates BotanicalTreeGenerator::generate_candidates(
         if (cands.cfg.crown_shape_exp >= (70 * ONE) / 100) {
             profile_factor = std::pow(1.0 - tier_norm, fixed_to_double(cands.cfg.crown_shape_exp));
         } else if (cands.cfg.helical_branching && species == BotanicalSpecies::SLENDER_BIRCH) {
-            profile_factor = 0.50 + 0.60 * std::sin(std::lerp(0.15, 0.90, tier_norm) * 3.14159265);
+            profile_factor = 0.50 + 0.60 * std::sin((0.15 + tier_norm * (0.90 - 0.15)) * 3.14159265);
         } else {
             profile_factor = 0.45 + 0.55 * std::sin(tier_norm * 3.14159265);
         }
@@ -726,7 +726,7 @@ BotanicalCandidates BotanicalTreeGenerator::generate_candidates(
             if (branch_terminated_by_collision) break;
 
             double bs_norm = (double)bs / (double)num_segs;
-            double w_stiff = std::lerp(0.85, 0.35, bs_norm);
+            double w_stiff = 0.85 + bs_norm * (0.35 - 0.85);
             Vec3Fixed sag(0, 0, 0);
             Vec3Fixed tip_hook(0, 0, 0);
 
@@ -1149,7 +1149,7 @@ BotanicalCandidates BotanicalTreeGenerator::generate_candidates(
                 BasisFixed n_basis = BasisFixed::from_forward_up(node_n.dir);
 
                 double seg_frac = (double)seg_i / (double)b_chain.size();
-                double node_scale = branch_card_scale * std::lerp(0.85, 1.05, seg_frac);
+                double node_scale = branch_card_scale * (0.85 + seg_frac * (1.05 - 0.85));
 
                 int node_cl_id = next_cluster_id++;
                 double node_cl_r = std::clamp(fixed_to_double(cands.cfg.card_length) * 0.40, 0.55, 1.10) * node_scale * 0.75;
